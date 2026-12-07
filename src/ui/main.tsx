@@ -5,7 +5,7 @@ import { diffState, ensureBrowserTopGroups, ensureDocLinks, ensureExtensionLinks
 import { dedupeTopGroups } from '../core/topgroups';
 import { newId } from '../core/id';
 import { isInternalUrl } from '../core/url';
-import { detectBrowser, openInternalUrl } from '../browser/api';
+import { detectBrowser, openInternalUrl, IS_WEB } from '../browser/api';
 import { setCurrentBrowser } from '../core/hidden';
 import { App } from './App';
 import { gcImages, initImages } from './images';
@@ -20,19 +20,19 @@ async function boot() {
     // Remember the mode chosen for this profile (existing installs were put in Advanced by loadAll).
     if (!((await db.get('meta', 'settings')) as { mode?: string } | undefined)?.mode) await saveSettings(db, settings).catch(() => undefined);
     // Once per browser profile: make sure the three per-browser top groups exist (empty is fine). If you delete one later it stays deleted.
-    if (!(await getTopSeeded(db).catch(() => true))) {
+    if (!IS_WEB && !(await getTopSeeded(db).catch(() => true))) {
       const seeded = ensureBrowserTopGroups(state, newId, Date.now());
       if (seeded !== state) { await applyDiff(db, diffState(state, seeded)); state = seeded; }
       await saveTopSeeded(db).catch(() => undefined);
     }
     // Once per profile: the hidden "Personal extensions" links (delete them if you do not want them; they stay deleted).
-    if (!(await getExtLinksSeeded(db).catch(() => true))) {
+    if (!IS_WEB && !(await getExtLinksSeeded(db).catch(() => true))) {
       const seeded = ensureExtensionLinks(state, Date.now());
       if (seeded !== state) { await applyDiff(db, diffState(state, seeded)); state = seeded; }
       await saveExtLinksSeeded(db).catch(() => undefined);
     }
     // Once per profile: the two "Beeline documentation" bookmarks (visible; delete them if you do not want them).
-    if (!(await getDocLinksSeeded(db).catch(() => true))) {
+    if (!IS_WEB && !(await getDocLinksSeeded(db).catch(() => true))) {
       const seeded = ensureDocLinks(state, Date.now());
       if (seeded !== state) { await applyDiff(db, diffState(state, seeded)); state = seeded; }
       await saveDocLinksSeeded(db).catch(() => undefined);
@@ -54,6 +54,14 @@ async function boot() {
     const forced = await getBrowserOverride(db).catch(() => undefined);
     const browser = forced === 'chrome' || forced === 'brave' || forced === 'firefox' ? forced : await detectBrowser();
     setCurrentBrowser(browser);
+    if (IS_WEB && 'serviceWorker' in navigator && location.protocol !== 'file:') void navigator.serviceWorker.register('sw.js').then((reg) => { // works offline once opened; tell the person when a new version arrives
+      reg.addEventListener('updatefound', () => {
+        const w = reg.installing;
+        w?.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) window.dispatchEvent(new Event('beeline-update')); });
+      });
+    }).catch(() => undefined);
+    // Chrome offers installation through this event; the Settings screen can then show a real Install button.
+    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); (window as unknown as { __installPrompt?: Event }).__installPrompt = e; window.dispatchEvent(new Event('beeline-installable')); });
     initImages(db);
     // Icons that no bookmark uses any more (replaced or deleted last session) are cleaned up here.
     void gcImages(Object.values(state.bookmarks).map((b) => b.icon)).catch(() => undefined);

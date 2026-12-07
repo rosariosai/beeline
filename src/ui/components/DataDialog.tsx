@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { applyImport, folderList, fromBrowserTree, parseNetscapeHtml, pathKey, planImport, type FolderInfo, type ImportedBookmark } from '../../core/importing';
 import { buildExportFile, buildNetscapeHtml, exportToImported, parseExportFile, stateFromExport, type ExportFile } from '../../core/exporting';
-import { getBrowserBookmarkTree, requestBookmarksPermission } from '../../browser/api';
+import { getBrowserBookmarkTree, requestBookmarksPermission, IS_WEB } from '../../browser/api';
 import { newId } from '../../core/id';
 import { downloadText, readFileText, today } from '../files';
 import { exportAllImages, importImages } from '../images';
@@ -123,8 +123,8 @@ export function DataDialog(props: { onClose(): void }) {
             <section className="data-section">
               <h3>Import</h3>
               <div className="data-actions">
-                <button className="btn btn--primary" disabled={busy} onClick={() => void fromBrowser()}>Import my browser bookmarks</button>
-                <button className="btn" disabled={busy} onClick={() => fileRef.current?.click()}>Import from a file…</button>
+                {!IS_WEB && <button className="btn btn--primary" disabled={busy} onClick={() => void fromBrowser()}>Import my browser bookmarks</button>}
+                <button className={`btn${IS_WEB ? ' btn--primary' : ''}`} disabled={busy} onClick={() => fileRef.current?.click()}>Import from a file…</button>
                 <input ref={fileRef} type="file" accept=".html,.htm,.json,text/html,application/json" hidden aria-label="Choose a bookmarks file"
                   onChange={(e) => { const f = e.target.files?.[0]; if (f) void fromFile(f); e.target.value = ''; }} />
               </div>
@@ -135,13 +135,13 @@ export function DataDialog(props: { onClose(): void }) {
               <div className="data-actions">
                 <button className="btn" disabled={busy || count === 0} onClick={() => void exportJson()}>Download backup (.json)</button>
                 <button className="btn" disabled={count === 0} onClick={exportHtml}>Download bookmarks (.html)</button>
-                <button className="btn" disabled={count === 0} onClick={() => setPhoneOpen(true)}>Phone page…</button>
+                {!IS_WEB && <button className="btn" disabled={count === 0} onClick={() => setPhoneOpen(true)}>Phone page…</button>}
               </div>
               <p className="hint">The backup holds everything: bookmarks, groups, tags, icons and settings. The .html file is the standard format that any browser can import. “Phone page” makes one file you can open on your phone.</p>
             </section>
             <section className="data-section data-where">
               <h3>Where is my data?</h3>
-              <p>Only in this browser, inside this extension's private storage on this computer. It is not synced, not uploaded and not shared. Removing the extension deletes it, so download a backup now and then.</p>
+              <p>{IS_WEB ? 'Only on this phone, inside this app’s private storage.' : 'Only in this browser, inside this extension’s private storage on this computer.'} It is not synced, not uploaded and not shared. Removing the extension deletes it, so download a backup now and then.</p>
             </section>
           </>
         )}

@@ -736,3 +736,30 @@ body.tab-dragging, body.tab-dragging * { cursor: grabbing !important; user-selec
 
 /* Phone page (read-only): nothing can be moved, so the move handles go away. */
 .app--readonly .section-grip { display: none; }
+
+/* ---- Phone polish (Stitch): compact tile grid, full-screen sheets, safe areas ---- */
+.steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+@media (max-width: 720px) {
+  /* three tiles across instead of one big tile per row (the List and Icons looks keep their own grids) */
+  :root[data-layout='tiles'] .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  :root[data-layout='tiles'][data-tile='s'] .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  :root[data-layout='tiles'][data-tile='l'] .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :root[data-layout='tiles'] { --icon: 52px; }
+  :root[data-layout='tiles'][data-tile='s'] { --icon: 44px; }
+  :root[data-layout='tiles'][data-tile='l'] { --icon: 72px; }
+  :root[data-layout='tiles'] .tile-link { padding: 14px 6px 8px; gap: 8px; min-height: calc(var(--icon) + 64px); }
+  :root[data-layout='tiles'] .tile-title { font-size: 13px; }
+  :root[data-layout='tiles'] .tile-desc { display: none; }
+  .main { padding-left: 14px; padding-right: 14px; }
+  .section { margin-bottom: 22px; }
+  /* Preferred: a neat row of big buttons */
+  .launch-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; }
+  .launch-item, :root[data-tile='s'] .launch-item { width: auto; }
+  /* dialogs fill the screen, with the buttons pinned at the bottom */
+  .dialog, .dialog--wide { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; border: 0; }
+  .dialog form, .dialog-body { min-height: 100%; box-sizing: border-box; padding: calc(16px + env(safe-area-inset-top, 0px)) 16px 0; }
+  .dialog .dialog-actions { position: sticky; bottom: 0; z-index: 2; margin: auto -16px 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--surface); border-top: 1px solid var(--border); }
+  .dialog .dialog-actions .btn { min-height: 46px; flex: 1; }
+  /* the undo bar sits above the + button */
+  .toast { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 32px); }
+}

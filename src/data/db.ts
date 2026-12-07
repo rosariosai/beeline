@@ -40,7 +40,7 @@ export async function loadAll(db: Db): Promise<{ state: DataState; settings: Set
   for (const g of groups) state.groups[g.id] = g;
   for (const t of tags) state.tags[t.id] = t;
   // Installs that already have data or saved settings (before modes existed) keep every feature: they start in Advanced.
-  const mode = settings?.mode ?? (settings || bookmarks.length || groups.length ? 'advanced' : 'simple');
+  const mode = settings?.mode ?? (settings || bookmarks.length || groups.length || __TARGET__ === 'web' ? 'advanced' : 'simple');
   return { state, settings: { ...DEFAULT_SETTINGS, ...settings, mode } };
 }
 

@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { canKeepFile, type SyncApi } from '../sync';
 import { CONTENT_SCOPE, DEFAULT_SCOPE, FULL_SCOPE, type SyncScope } from '../../core/syncfile';
 import type { Settings } from '../../core/types';
-import { extensionVersion } from '../../browser/api';
+import { extensionVersion, IS_WEB } from '../../browser/api';
+import { InstallCard } from './InstallCard';
 import { useStore } from '../store';
 import { saveBrowserOverride } from '../../data/db';
 import { canSaveFavicons, collectFavicons } from '../saveFavicons';
@@ -51,7 +52,7 @@ export function SettingsDialog(props: { onClose(): void; onOpenData(): void; syn
         </section>
 
 
-        {advanced && (
+        {advanced && !IS_WEB && (
         <section className="data-section settings-card" style={{ '--sc': '#14b8a6' } as React.CSSProperties}>
           <h3><span className="sc-icon" aria-hidden>🧭</span><span className="sc-num">{num()}</span>This browser</h3>
           <p className="hint">Beeline thinks this is <strong>{browser === 'brave' ? 'Brave' : browser === 'firefox' ? 'Firefox' : 'Chrome'}</strong>. It uses this to know which “Top …” group is yours. Brave can look like Chrome to extensions, so if it is wrong, choose the right one (the page reloads).</p>
@@ -65,7 +66,7 @@ export function SettingsDialog(props: { onClose(): void; onOpenData(): void; syn
         )}
 
 
-        {advanced && (
+        {advanced && !IS_WEB && (
         <section className="data-section settings-card" style={{ '--sc': '#3b82f6' } as React.CSSProperties}>
           <h3><span className="sc-icon" aria-hidden>⟳</span><span className="sc-num">{num()}</span>Sync between browsers</h3>
           <p className="hint">Keep Chrome and Brave in step through <strong>one file</strong> in a folder that your cloud drive already syncs (Google Drive, OneDrive, Dropbox, Syncthing…). Beeline only reads and writes that file; nothing goes anywhere else.</p>
@@ -143,7 +144,7 @@ export function SettingsDialog(props: { onClose(): void; onOpenData(): void; syn
             Show the site name for bookmarks without a title
           </label>
           <p className="hint">Applies to every layout (tiles, list, icons) and to bookmarks you already have. Turn it off and bookmarks without a title show only their icon (the site name is still used for screen readers and menus).</p>
-          <div className="data-actions">
+          {!IS_WEB && <div className="data-actions">
             <button className="btn" onClick={() => {
               const before = getData();
               const after = restoreExtensionLinks(before, Date.now(), browser);
@@ -151,26 +152,28 @@ export function SettingsDialog(props: { onClose(): void; onOpenData(): void; syn
               commit(() => after);
               notify('Built-in links restored (Personal extensions for this browser, and the two Beeline documentation links). Look in Top ' + (browser === 'brave' ? 'Brave' : browser === 'firefox' ? 'Firefox' : 'Chrome') + ' or Ungrouped.');
             }}>Restore built-in links</button>
-          </div>
-          <p className="hint">Brings back the built-in links if they are missing: this browser’s extensions page link (also unhidden) and the two Beeline documentation links. It does not touch any other bookmark (unlike importing a backup, which replaces or merges your whole collection).</p>
+          </div>}
+          {!IS_WEB && <p className="hint">Brings back the built-in links if they are missing: this browser’s extensions page link (also unhidden) and the two Beeline documentation links. It does not touch any other bookmark (unlike importing a backup, which replaces or merges your whole collection).</p>}
         </section>
         )}
 
         <section className="data-section settings-card" style={{ '--sc': '#22c55e' } as React.CSSProperties}>
-          <h3><span className="sc-icon" aria-hidden>➕</span><span className="sc-num">{num()}</span>New tab behaviour</h3>
-          <label className="check">
+          <h3><span className="sc-icon" aria-hidden>➕</span><span className="sc-num">{num()}</span>{IS_WEB ? 'Opening bookmarks' : 'New tab behaviour'}</h3>
+          {!IS_WEB && <label className="check">
             <input type="checkbox" checked={settings.focusSearch} onChange={(e) => set('focusSearch', e.target.checked)} />
             Put the cursor in the search box when a new tab opens
-          </label>
+          </label>}
           <Radios legend="Open bookmarks in" name="openin" value={settings.openIn} onChange={(v) => set('openIn', v)}
             options={[{ value: 'same', label: 'The same tab' }, { value: 'new', label: 'A new tab' }]} />
           <Radios legend="Start on" name="startview" value={settings.startView} onChange={(v) => set('startView', v)}
             options={[{ value: 'all', label: 'All bookmarks' }, { value: 'last', label: 'Where I left off' }]} />
         </section>
 
+        {IS_WEB && <InstallCard num={num()} />}
+
         <section className="data-section settings-card" style={{ '--sc': '#94a3b8' } as React.CSSProperties}>
           <h3><span className="sc-icon" aria-hidden>💾</span><span className="sc-num">{num()}</span>Your data</h3>
-          <p className="hint">Your bookmarks are stored in this browser: no accounts, no tracking, nothing is sent anywhere.{canKeepFile() ? ' The only thing that leaves is the sync file you choose above.' : ''}</p>
+          <p className="hint">Your bookmarks are stored in this {IS_WEB ? 'phone (in this app)' : 'browser'}: no accounts, no tracking, nothing is sent anywhere.{!IS_WEB && canKeepFile() ? ' The only thing that leaves is the sync file you choose above.' : ''}</p>
           <div className="data-actions">
             <button className="btn" onClick={() => { ref.current?.close(); props.onOpenData(); }}>Import / Export…</button>
             {canSaveFavicons() && (
@@ -196,7 +199,7 @@ export function SettingsDialog(props: { onClose(): void; onOpenData(): void; syn
           <p className="hint">Layout (tiles, list, icons), size, groups per row and tags on tiles are in the <strong>◫ View</strong> menu in the top bar; the side panel opens with ☰.</p>
         </section>
 
-        <p className="hint about">Beeline {extensionVersion()}</p>
+        <p className="hint about">Beeline {IS_WEB ? `v${__APP_VERSION__} (phone app)` : extensionVersion()}</p>
         <div className="dialog-actions">
           <button className="btn btn--primary" onClick={() => ref.current?.close()}>Done</button>
         </div>

@@ -13,7 +13,7 @@ import { newId } from '../core/id';
 import { numberBookmarks } from '../core/numbering';
 import { ViewMenu } from './components/ViewMenu';
 import { bookmarkLabel, isInternalUrl } from '../core/url';
-import { openInternalUrl } from '../browser/api';
+import { openInternalUrl, IS_WEB } from '../browser/api';
 import { isGroupHiddenForReal, isOtherBrowserGroup, setGroupHidden, isBookmarkHidden, isHiddenFlag, hiddenCount, setBookmarkHidden, HIDE_CHOICES, untilFor } from '../core/hidden';
 import { useStore } from './store';
 import { Sidebar } from './components/Sidebar';
@@ -175,6 +175,14 @@ export function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  // Phone app: tell the person when a new version has been downloaded.
+  useEffect(() => {
+    if (!IS_WEB) return undefined;
+    const on = () => notify('A new version of Beeline is ready. Close and open the app again to use it.');
+    window.addEventListener('beeline-update', on);
+    return () => window.removeEventListener('beeline-update', on);
+  }, [notify]);
+
   const total = Object.keys(data.bookmarks).length;
   const groups = sortedGroups(data);
   const activeGroupId = view.kind === 'group' ? view.id : null;
@@ -238,7 +246,7 @@ export function App() {
           onClick={() => (narrow ? setDrawerOpen((v) => !v) : updateSettings({ sidebar: !settings.sidebar }))}>☰</button>
         <h1 className="brand" aria-label="Beeline"><BeeLogo /><span className="wordmark" aria-hidden="true">b<i>ee</i>Line</span></h1>
         <SearchBox ref={searchRef} value={query} onChange={setQuery} onKeyDown={onSearchKey}
-          expanded={searching} autoFocus={settings.focusSearch} activeId={searching && results.length ? resultId(selected) : undefined} />
+          expanded={searching} autoFocus={settings.focusSearch && !IS_WEB} activeId={searching && results.length ? resultId(selected) : undefined} />
         {query !== '' && <button type="button" className="btn search-cancel" onClick={() => { setQuery(''); (document.activeElement as HTMLElement | null)?.blur?.(); }}>Cancel</button>}
         <div className="topbar-actions">
           {!readOnly && <button className="btn btn--primary btn--add" onClick={() => setDialog({ editing: null })} aria-label="Add bookmark" title="Add bookmark">
@@ -301,7 +309,7 @@ export function App() {
         ) : total === 0 && view.kind === 'all' ? (
           <div className="empty">
             <h2>Add your first bookmark</h2>
-            <p>Your bookmarks live only in this browser, on this computer. Nothing is sent anywhere.</p>
+            <p>{IS_WEB ? 'Your bookmarks live only on this phone, inside this app. Nothing is sent anywhere. Bring yours from the computer with Import: choose the backup file (.json) you saved in Beeline there.' : 'Your bookmarks live only in this browser, on this computer. Nothing is sent anywhere.'}</p>
             <div className="empty-actions">
               <button className="btn btn--primary btn--lg" onClick={() => setDialog({ editing: null })}>+ Add bookmark</button>
               <button className="btn btn--lg" onClick={() => setDataOpen(true)}>Import bookmarks</button>
