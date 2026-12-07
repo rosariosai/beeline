@@ -733,3 +733,6 @@ body.tab-dragging, body.tab-dragging * { cursor: grabbing !important; user-selec
 .markeditor-colors { display: flex; gap: 8px; }
 .mark-swatch { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--border, #5b6577); cursor: pointer; padding: 0; }
 .mark-swatch--on { outline: 3px solid var(--accent, #4f8cff); outline-offset: 2px; }
+
+/* Phone page (read-only): nothing can be moved, so the move handles go away. */
+.app--readonly .section-grip { display: none; }

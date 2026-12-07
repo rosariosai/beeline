@@ -43,7 +43,7 @@ interface Io {
 }
 
 export function useSync() {
-  const { db, rawSettings: settings, getData, commit, updateSettings, allData: data } = useStore();
+  const { db, readOnly, rawSettings: settings, getData, commit, updateSettings, allData: data } = useStore();
   const [scope, setScopeState] = useState<SyncScope>(DEFAULT_SCOPE);
   const scopeRef = useRef<SyncScope>(DEFAULT_SCOPE);
   const [status, setStatus] = useState<SyncStatus>({ linked: false, fileName: null, allowed: false, busy: false, lastSyncAt: null, error: null, message: null });
@@ -119,6 +119,7 @@ export function useSync() {
 
   // On start: find the saved file; if the browser still allows it, sync quietly.
   useEffect(() => {
+    if (readOnly) return undefined; // phone page: no database, no sync file
     let live = true;
     void (async () => {
       const saved = await getSyncScope(db).catch(() => undefined);

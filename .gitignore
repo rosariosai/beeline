@@ -7,3 +7,4 @@ vite.config.ts.timestamp-*
 .DS_Store
 *.log
 coverage/
+public/phone-template.html

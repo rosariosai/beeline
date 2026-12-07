@@ -51,7 +51,8 @@ function Choice<T extends string>(props: { legend: string; value: T; onChange(v:
 
 /** One "View" button that gathers every way of showing the bookmarks, instead of separate toggles. */
 export function ViewMenu(props: { onEditTabs(): void }) {
-  const { settings, rawSettings, updateSettings, advanced } = useStore();
+  const { settings, rawSettings, updateSettings, advanced: advancedMode, readOnly } = useStore();
+  const advanced = advancedMode && !readOnly;
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -113,12 +114,12 @@ export function ViewMenu(props: { onEditTabs(): void }) {
               {settings.tabs.length ? `✎ Edit tabs (${settings.tabs.map((t) => t.name).join(', ')})` : '＋ Add tabs to sort your groups'}
             </button>
           </div>}
-          <Choice legend="Mode" value={rawSettings.mode} onChange={(v) => updateSettings({ mode: v })} options={MODES} />
-          <p className="view-note">
+          {!readOnly && <Choice legend="Mode" value={rawSettings.mode} onChange={(v) => updateSettings({ mode: v })} options={MODES} />}
+          {!readOnly && <p className="view-note">
             {!advanced ? 'Drag bookmarks inside a box to reorder them, or onto another box or a group in the side panel to move them. Need tabs, tags, numbers or hiding? Switch Mode to Advanced.' : settings.groupsPerRow === 'raw'
               ? 'No boxes: drag an icon to move it; its number follows its place. An icon dropped on another one joins that one’s group.'
               : 'Drag bookmarks inside a box to reorder them, or onto another box or a group in the sidebar to move them. Numbers follow the order you see.'}
-          </p>
+          </p>}
         </div>
       )}
     </div>

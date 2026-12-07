@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { IconSpec } from '../../core/types';
-import { GLYPHS, ICON_COLORS, ICON_COLOR_NAMES, LETTER_GLYPH } from '../../core/icons';
-import { cropRect, fetchImageBlob, loadImageFromBlob, renderCrop, saveImageBlob, type Crop, type LoadedImage } from '../images';
+import { GLYPHS, ICON_COLORS, ICON_COLOR_NAMES, IMAGE_BG_COLORS, IMAGE_BG_NAMES, LETTER_GLYPH } from '../../core/icons';
+import { autoCentre, cropRect, fetchImageBlob, loadSavedImage, loadImageFromBlob, renderCrop, saveImageBlob, type Crop, type LoadedImage } from '../images';
 import { Cropper } from './Cropper';
 import { GlyphSvg, MarkChar, TileIcon } from './TileIcon';
 import type { Mark } from '../../core/mark';
@@ -9,10 +9,10 @@ import type { Mark } from '../../core/mark';
 export type IconDraft =
   | { kind: 'auto' }
   | { kind: 'builtin'; glyph: string; color: string }
-  | { kind: 'image'; imageId?: string; sourceUrl?: string; pending?: { image: LoadedImage; crop: Crop; sourceUrl?: string } };
+  | { kind: 'image'; imageId?: string; sourceUrl?: string; bg?: string; pending?: { image: LoadedImage; crop: Crop; sourceUrl?: string } };
 
 export const draftFromIcon = (i: IconSpec): IconDraft =>
-  i.kind === 'image' ? { kind: 'image', imageId: i.imageId, sourceUrl: i.sourceUrl } : i.kind === 'builtin' ? { ...i } : { kind: 'auto' };
+  i.kind === 'image' ? { kind: 'image', imageId: i.imageId, sourceUrl: i.sourceUrl, bg: i.bg } : i.kind === 'builtin' ? { ...i } : { kind: 'auto' };
 
 /** Turn the editor state into a stored icon (cropping and saving a new image if needed). */
 export async function resolveIcon(d: IconDraft): Promise<IconSpec> {
@@ -20,17 +20,17 @@ export async function resolveIcon(d: IconDraft): Promise<IconSpec> {
   if (d.kind === 'builtin') return { kind: 'builtin', glyph: d.glyph, color: d.color };
   if (d.pending) {
     const imageId = await saveImageBlob(await renderCrop(d.pending.image, d.pending.crop));
-    return d.pending.sourceUrl ? { kind: 'image', imageId, sourceUrl: d.pending.sourceUrl } : { kind: 'image', imageId };
+    return { kind: 'image', imageId, ...(d.pending.sourceUrl ? { sourceUrl: d.pending.sourceUrl } : {}), ...(d.bg ? { bg: d.bg } : {}) };
   }
   if (!d.imageId) return { kind: 'auto' };
-  return d.sourceUrl ? { kind: 'image', imageId: d.imageId, sourceUrl: d.sourceUrl } : { kind: 'image', imageId: d.imageId };
+  return { kind: 'image', imageId: d.imageId, ...(d.sourceUrl ? { sourceUrl: d.sourceUrl } : {}), ...(d.bg ? { bg: d.bg } : {}) };
 }
 
 /** Live thumbnail of exactly what will be saved. */
-function CropPreview({ image, crop }: { image: LoadedImage; crop: Crop }) {
+function CropPreview({ image, crop, bg }: { image: LoadedImage; crop: Crop; bg?: string }) {
   const r = cropRect(image.w, image.h, crop);
   return (
-    <span className="tile-icon tile-icon--image" aria-hidden style={{ position: 'relative' }}>
+    <span className="tile-icon tile-icon--image" aria-hidden style={{ position: 'relative', ...(bg ? { background: bg } : {}) }}>
       <img src={image.src} alt="" style={{ position: 'absolute', maxWidth: 'none', objectFit: 'fill', left: `${r.x * 100}%`, top: `${r.y * 100}%`, width: `${r.w * 100}%`, height: `${r.h * 100}%` }} />
     </span>
   );
@@ -44,6 +44,7 @@ export function IconEditor(props: { url: string; title: string; value: IconDraft
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
+  const [note, setNote] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
   const last = useRef<{ builtin: IconDraft & { kind: 'builtin' } }>({ builtin: { kind: 'builtin', glyph: 'star', color: ICON_COLORS[0] } });
   if (value.kind === 'builtin') last.current.builtin = value;
@@ -52,7 +53,7 @@ export function IconEditor(props: { url: string; title: string; value: IconDraft
     setBusy(true); setError('');
     try {
       const image = await loadImageFromBlob(blob);
-      onChange({ kind: 'image', imageId: value.kind === 'image' ? value.imageId : undefined, sourceUrl: value.kind === 'image' ? value.sourceUrl : undefined, pending: { image, crop: { zoom: 1, ox: 0, oy: 0 }, sourceUrl } });
+      onChange({ kind: 'image', imageId: value.kind === 'image' ? value.imageId : undefined, sourceUrl: value.kind === 'image' ? value.sourceUrl : undefined, bg: value.kind === 'image' ? value.bg : undefined, pending: { image, crop: { zoom: 1, ox: 0, oy: 0 }, sourceUrl } });
     } catch (e) { setError(e instanceof Error ? e.message : 'Could not load that image.'); }
     finally { setBusy(false); }
   };
@@ -81,9 +82,23 @@ export function IconEditor(props: { url: string; title: string; value: IconDraft
     else onChange(value.kind === 'image' ? value : { kind: 'image' });
   };
 
+  // Auto-centre: puts the visible part of the image in the middle of the icon (works on a new image or an already saved one).
+  const centre = async () => {
+    if (value.kind !== 'image') return;
+    setError(''); setNote('');
+    try {
+      const image = value.pending ? value.pending.image : value.imageId ? await loadSavedImage(value.imageId) : null;
+      if (!image) return;
+      const c = autoCentre(image);
+      if (c === 'nothing') { setError('This image is fully transparent, so there is nothing to centre.'); return; }
+      if (c === 'full') { setNote('The image has no transparent margin, so it is already as large as it can be.'); return; }
+      onChange({ ...value, pending: { image, crop: c, sourceUrl: value.pending ? value.pending.sourceUrl : value.sourceUrl } });
+    } catch (e) { setError(e instanceof Error ? e.message : 'Could not centre the image.'); }
+  };
+
   const shownSource = value.kind === 'image' ? (value.pending ? value.pending.sourceUrl : value.sourceUrl) : undefined;
 
-  const previewIcon: IconSpec = value.kind === 'image' ? (value.imageId ? { kind: 'image', imageId: value.imageId } : { kind: 'auto' }) : value.kind === 'builtin' ? value : { kind: 'auto' };
+  const previewIcon: IconSpec = value.kind === 'image' ? (value.imageId ? { kind: 'image', imageId: value.imageId, bg: value.bg } : { kind: 'auto' }) : value.kind === 'builtin' ? value : { kind: 'auto' };
 
   return (
     <fieldset className="iconeditor">
@@ -91,7 +106,7 @@ export function IconEditor(props: { url: string; title: string; value: IconDraft
       <div className="iconeditor-head">
         <div className="iconeditor-preview" style={{ ['--icon' as string]: '64px' }}>
           {value.kind === 'image' && value.pending
-            ? <><CropPreview image={value.pending.image} crop={value.pending.crop} /><MarkChar mark={props.mark} /></>
+            ? <><CropPreview image={value.pending.image} crop={value.pending.crop} bg={value.bg} /><MarkChar mark={props.mark} /></>
             : <TileIcon bookmark={{ url: props.url || 'https://example.com', title: props.title, icon: previewIcon, mark: props.mark }} />}
         </div>
         <div className="tabs" role="tablist" aria-label="Icon type">
@@ -119,7 +134,7 @@ export function IconEditor(props: { url: string; title: string; value: IconDraft
             </div>
           )}
           {value.pending && (
-            <button type="button" className="btn btn--sm" onClick={() => onChange({ kind: 'image', imageId: value.imageId, sourceUrl: value.sourceUrl })}>Choose a different image</button>
+            <button type="button" className="btn btn--sm" onClick={() => onChange({ kind: 'image', imageId: value.imageId, sourceUrl: value.sourceUrl, bg: value.bg })}>Choose a different image</button>
           )}
           {!value.pending && (
             <div className="urlrow">
@@ -134,6 +149,21 @@ export function IconEditor(props: { url: string; title: string; value: IconDraft
               <input value={shownSource} readOnly aria-label="Original image address" onFocus={(e) => e.currentTarget.select()} />
               <button type="button" className="btn" onClick={() => { void navigator.clipboard?.writeText(shownSource).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }).catch(() => {}); }}>{copied ? 'Copied' : 'Copy address'}</button>
             </div>
+          )}
+          {(value.pending || value.imageId) && (
+            <>
+              <div className="swatches" role="radiogroup" aria-label="Background behind the image">
+                <button type="button" role="radio" aria-checked={!value.bg} aria-label="No background" title="No background"
+                  className={`swatch swatch--auto${!value.bg ? ' swatch--on' : ''}`} onClick={() => onChange({ ...value, bg: undefined })}>∅</button>
+                {IMAGE_BG_COLORS.map((c, i) => (
+                  <button key={c} type="button" role="radio" aria-checked={value.bg === c} aria-label={`Background ${IMAGE_BG_NAMES[i]}`} title={`Background: ${IMAGE_BG_NAMES[i]}`}
+                    className={`swatch${value.bg === c ? ' swatch--on' : ''}`} style={{ background: c }} onClick={() => onChange({ ...value, bg: c })} />
+                ))}
+              </div>
+              <p className="hint" style={{ marginTop: 0 }}>Background: fills the transparent parts of the image. ∅ keeps it transparent.</p>
+              <button type="button" className="btn btn--sm" onClick={() => void centre()}>Auto-centre the visible part</button>
+              {note && <p className="hint" role="status">{note}</p>}
+            </>
           )}
           {error && <p className="field-error" role="alert">{error}</p>}
           <p className="hint">The image is copied into this browser, so it keeps working offline.</p>

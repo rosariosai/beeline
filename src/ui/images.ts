@@ -6,9 +6,14 @@ import { deleteImages, getAllImages, getImage, listImageIds, putImage, type Db }
 import { newId } from '../core/id';
 import { requestOriginAccess } from '../browser/api';
 import type { IconSpec } from '../core/types';
+import { centreCrop, visibleBounds } from '../core/imagefit';
 
 let db: Db | null = null;
 export const initImages = (d: Db) => { db = d; };
+/** Phone page: images come from the file itself, not from a database. */
+export function initImagesInMemory(list: ExportImage[]): void {
+  for (const i of list) urls.set(i.id, Promise.resolve(i.dataUrl));
+}
 const need = (): Db => { if (!db) throw new Error('images not initialised'); return db; };
 
 const urls = new Map<string, Promise<string | null>>();
@@ -102,6 +107,26 @@ export async function fetchImageBlob(url: string): Promise<Blob> {
     if (!granted) throw new Error(`That site does not allow downloading its image directly. Allow access to ${u.hostname} when asked, or save the image and use "Choose file".`);
     return attempt();
   }
+}
+
+/** Auto-centre: the crop that puts the visible (non-transparent) part in the middle. 'nothing' = fully transparent, 'full' = no transparent margin to remove. */
+export function autoCentre(l: LoadedImage): Crop | 'nothing' | 'full' {
+  const k = Math.min(1, 256 / Math.max(l.w, l.h));
+  const w = Math.max(1, Math.round(l.w * k)), h = Math.max(1, Math.round(l.h * k));
+  const canvas = document.createElement('canvas');
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  ctx.drawImage(l.img, 0, 0, w, h);
+  const b = visibleBounds(ctx.getImageData(0, 0, w, h).data, w, h);
+  if (!b) return 'nothing';
+  if (b.x === 0 && b.y === 0 && b.w === w && b.h === h) return 'full';
+  return centreCrop(w, h, b, 0.9, MIN_ZOOM, MAX_ZOOM);
+}
+
+/** Load an already saved icon image again (to re-centre it). */
+export async function loadSavedImage(id: string): Promise<LoadedImage | null> {
+  const rec = await getImage(need(), id);
+  return rec ? loadImageFromBlob(rec.blob) : null;
 }
 
 export interface Crop { zoom: number; ox: number; oy: number }

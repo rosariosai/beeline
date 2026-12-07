@@ -21,7 +21,7 @@ function TabButton(props: { v: TabView; on: boolean; count: number; onPick(): vo
 }
 
 /** The tab bar: 2 to 5 tabs, each showing its own set of groups. The pencil opens the tab editor. */
-export function TabBar(props: { onEdit(): void }) {
+export function TabBar(props: { onEdit?(): void }) {
   const { data, settings, updateSettings, setView } = useStore();
   const { views, current } = useTabScope();
   const list = useRef<HTMLDivElement>(null);
@@ -50,7 +50,7 @@ export function TabBar(props: { onEdit(): void }) {
           <TabButton key={v.id} v={v} on={v.id === current?.id} count={countOf(v)} onPick={() => pick(v.id)} />
         ))}
       </div>
-      <button type="button" className="tab-edit" aria-label="Edit tabs" title="Edit tabs: which groups are in which tab" onClick={props.onEdit}>✎ Edit tabs</button>
+      {props.onEdit && <button type="button" className="tab-edit" aria-label="Edit tabs" title="Edit tabs: which groups are in which tab" onClick={props.onEdit}>✎ Edit tabs</button>}
     </div>
   );
 }

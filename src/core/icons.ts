@@ -24,6 +24,11 @@ export const GLYPHS: Record<string, { label: string; svg: string }> = {
 /** `letter` is a pseudo-glyph: the first letter of the title. */
 export const LETTER_GLYPH = 'letter';
 
+/** Colours offered behind an image with transparent parts (presets only; checked on import). */
+export const IMAGE_BG_COLORS = ['#ffffff', '#e5e7eb', '#94a3b8', '#1f2937', '#000000', '#fde047', '#2563eb', '#ef4444'];
+export const IMAGE_BG_NAMES = ['White', 'Light grey', 'Grey', 'Dark', 'Black', 'Yellow', 'Blue', 'Red'];
+export const cleanImageBg = (x: unknown): string | undefined => (typeof x === 'string' && IMAGE_BG_COLORS.includes(x.toLowerCase()) ? x.toLowerCase() : undefined);
+
 export const ICON_COLORS = ['#6366f1', '#0ea5e9', '#14b8a6', '#10b981', '#f59e0b', '#ef4444', '#ec4899', '#8b5cf6', '#64748b', '#1f2937'];
 
 export const ICON_COLOR_NAMES = ['Indigo', 'Sky', 'Teal', 'Green', 'Amber', 'Red', 'Pink', 'Violet', 'Slate', 'Ink'];

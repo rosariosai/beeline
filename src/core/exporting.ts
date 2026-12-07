@@ -2,6 +2,7 @@
 import { cleanTabs, clampScale } from './tabs';
 import type { Bookmark, BrowserId, DataState, Group, IconSpec, Settings, Tag } from './types';
 import { cleanMark, type Mark } from './mark';
+import { cleanImageBg } from './icons';
 import { DEFAULT_SETTINGS, SCHEMA_VERSION } from './types';
 import { bookmarksIn, sortedGroups } from './ops';
 import type { ImportedBookmark } from './importing';
@@ -49,7 +50,8 @@ function cleanIcon(x: unknown, imageIds: Set<string>): IconSpec {
     if (x.kind === 'builtin' && str(x.glyph) && str(x.color)) return { kind: 'builtin', glyph: x.glyph, color: x.color };
     if (x.kind === 'image' && str(x.imageId) && imageIds.has(x.imageId)) {
       const sourceUrl = cleanSourceUrl(x.sourceUrl);
-      return sourceUrl ? { kind: 'image', imageId: x.imageId, sourceUrl } : { kind: 'image', imageId: x.imageId };
+      const bg = cleanImageBg(x.bg);
+      return { kind: 'image', imageId: x.imageId, ...(sourceUrl ? { sourceUrl } : {}), ...(bg ? { bg } : {}) };
     }
   }
   return { kind: 'auto' };

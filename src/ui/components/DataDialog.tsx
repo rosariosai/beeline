@@ -6,6 +6,7 @@ import { newId } from '../../core/id';
 import { downloadText, readFileText, today } from '../files';
 import { exportAllImages, importImages } from '../images';
 import { useStore } from '../store';
+import { PhoneExportDialog } from './PhoneExportDialog';
 
 interface Source {
   label: string;
@@ -25,6 +26,7 @@ export function DataDialog(props: { onClose(): void }) {
   const [mode, setMode] = useState<'merge' | 'replace'>('merge');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [phoneOpen, setPhoneOpen] = useState(false);
 
   useEffect(() => { ref.current?.showModal(); }, []);
 
@@ -111,6 +113,7 @@ export function DataDialog(props: { onClose(): void }) {
   const replacing = !!source?.backup && mode === 'replace';
 
   return (
+    <>
     <dialog ref={ref} className="dialog dialog--wide" onClose={props.onClose} aria-labelledby="data-dlg-title">
       <div className="dialog-body">
         <h2 id="data-dlg-title">{source ? `Import from ${source.label}` : 'Import and export'}</h2>
@@ -132,8 +135,9 @@ export function DataDialog(props: { onClose(): void }) {
               <div className="data-actions">
                 <button className="btn" disabled={busy || count === 0} onClick={() => void exportJson()}>Download backup (.json)</button>
                 <button className="btn" disabled={count === 0} onClick={exportHtml}>Download bookmarks (.html)</button>
+                <button className="btn" disabled={count === 0} onClick={() => setPhoneOpen(true)}>Phone page…</button>
               </div>
-              <p className="hint">The backup holds everything: bookmarks, groups, tags, icons and settings. The .html file is the standard format that any browser can import.</p>
+              <p className="hint">The backup holds everything: bookmarks, groups, tags, icons and settings. The .html file is the standard format that any browser can import. “Phone page” makes one file you can open on your phone.</p>
             </section>
             <section className="data-section data-where">
               <h3>Where is my data?</h3>
@@ -201,5 +205,7 @@ export function DataDialog(props: { onClose(): void }) {
         </div>
       </div>
     </dialog>
+    {phoneOpen && <PhoneExportDialog onClose={() => setPhoneOpen(false)} />}
+    </>
   );
 }

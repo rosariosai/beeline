@@ -2,7 +2,7 @@
 source: claude
 date: 2026-11-01
 status: draft
-summary: How to install Beeline (v2.7.0) in Chrome, Brave and Firefox, how to update it, how to sync between browsers, and a tour of every feature.
+summary: How to install Beeline (v2.9.0) in Chrome, Brave and Firefox, how to update it, how to sync between browsers, and a tour of every feature.
 tags: [tilenest, bookmarks, install, chrome, brave, firefox]
 ---
 # Installing Beeline (formerly Tilenest Bookmarks)
@@ -157,6 +157,14 @@ Layout (Big tiles, Compact list, Icons only), size (Small, Medium, Large), group
 - **Tabs**: open the View menu > **Tabs > Add tabs** (later *Edit tabs*), or the **✎ Edit tabs** button at the right of the tab bar. Add 2 to 5 tabs, name them (for example *Work*, *Free time*, *Media*), and tick in the grid which groups belong to which tab. A group can be in several tabs. Untick *Keep an All tab first* if you want only your own tabs; groups that are in no tab then appear under an automatic **Other** tab. To move one group quickly, use its menu (⋯ in the sidebar, or 🙈 Hide… button) > **Show in tab…**. **Drag and drop**: drag a group from the side panel onto a tab with the left button to copy it into that tab, or with the right button to move it (it leaves the tab you are on). A group created while a tab is open is added to that tab. The Preferred bar stays above every tab; search always looks in all tabs. Removing every tab brings back the plain dashboard.
 - **Preferred size**: View menu > **Preferred size** slider. 1× = the same size as your other bookmarks, up to 4×. The size follows the layout and size you chose (Tiles, List, Icons; Small, Medium, Large).
 - The **Groups** heading in the sidebar shows how many groups you have (and "2 of 8" when a tab shows only some).
+
+## Background colour and auto-centre for image icons (2.9.0)
+
+In Edit bookmark > Icon > **Image**, two optional tools appear once an image is chosen. **Background** is a row of colours (white, light grey, grey, dark, black, yellow, blue, red); it fills the transparent parts of the image, which is useful for logos with a see-through background. The crossed circle keeps it transparent (the default). **Auto-centre the visible part** finds the part of the image that is not transparent, centres it in the icon square and zooms so it fills most of it; you can still adjust it by hand afterwards. It also works on an image you saved earlier. If the image has no transparent margin, Beeline says so and changes nothing. The background is saved in backups and sync.
+
+## Beeline on your phone (2.8.0)
+
+Open **Import / Export > Phone page…**, tick the groups you want on the phone (or press a tab's name to pick all its groups), and press **Download phone page**. You get one file, `beeline-phone-<date>.html`. Send it to yourself (WhatsApp, email, a shared folder, a messaging app "saved messages") and open it on the phone: you see your tabs, groups, tags and search, and one tap launches a site. Hidden groups and hidden bookmarks are left out. The page is a **copy**: it is read-only, stores nothing, and sends nothing anywhere; when you change something on the computer, make a new phone page and replace the old one. The file contains your web addresses, so share it only with yourself. Tested on an Android phone (2026-12-07): a file opened straight from WhatsApp works (tabs, groups, search, launch), but its address is a temporary WhatsApp one (`content://com.whatsapp.provider.media/...`), so a home-screen shortcut or bookmark to it cannot be relied on. For a permanent launcher, first save the file to the phone (Downloads) and open it from the Files app, or ask for the hosted version planned with the full phone app.
 
 ## Keeping the address of an image (2.7.0)
 

@@ -39,7 +39,8 @@ import { SearchResults, resultId } from './components/SearchResults';
 type Dialog = { editing: Bookmark | null } | null;
 
 export function App() {
-  const { data, settings, view, tagFilter, toggleTag, clearTags, query, setQuery, toast, commit, dismissToast, updateSettings, notify, trackOpen, browser, advanced } = useStore();
+  const { data, settings, view, tagFilter, toggleTag, clearTags, query, setQuery, toast, commit, dismissToast, updateSettings, notify, trackOpen, browser, advanced: advancedMode, readOnly } = useStore();
+  const advanced = advancedMode && !readOnly;
   const [dialog, setDialog] = useState<Dialog>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; bookmark: Bookmark } | null>(null);
   const [groupMenu, setGroupMenu] = useState<{ x: number; y: number; groupId: string } | null>(null);
@@ -71,6 +72,7 @@ export function App() {
 
   const openMenu = useCallback((bm: Bookmark, p: { x: number; y: number }) => setMenu({ ...p, bookmark: bm }), []);
 
+  const noSensors = useSensors();
   const sensors = useSensors(
     // Mouse: 6px threshold, so a plain click still opens the site and a drag starts after a small movement.
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
@@ -186,7 +188,7 @@ export function App() {
   const visible = (b: Bookmark) => showHidden || !isBookmarkHidden(data, b, now);
   const preferredList = useMemo(() => launchpadBookmarks(data).filter((b) => showHidden || !isBookmarkHidden(data, b, now, true)), [data, showHidden, now]); // eslint-disable-line react-hooks/exhaustive-deps
   const oftenList = useMemo(() => (settings.showOften ? oftenUsed(data).filter(visible) : []), [data, showHidden, settings.showOften, now]); // eslint-disable-line react-hooks/exhaustive-deps
-  const showLaunchpad = settings.showLaunchpad && !searching && !filtering && view.kind !== 'preferred' && total > 0;
+  const showLaunchpad = settings.showLaunchpad && !searching && !filtering && view.kind !== 'preferred' && total > 0 && !(readOnly && preferredList.length === 0 && oftenList.length === 0);
   const viewGroupHidden = view.kind === 'group' && !showHidden && !!data.groups[view.id] && isHiddenFlag(data.groups[view.id], now);
   const sections =
     view.kind === 'preferred' ? []
@@ -228,7 +230,7 @@ export function App() {
   };
 
   return (
-    <div className={`app${settings.sidebar ? '' : ' app--nosidebar'}${drawerOpen ? ' app--drawer' : ''}`}>
+    <div className={`app${readOnly ? ' app--readonly' : ''}${settings.sidebar ? '' : ' app--nosidebar'}${drawerOpen ? ' app--drawer' : ''}`}>
       <a className="skip-link" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to bookmarks</a>
       <header className={`topbar${query ? ' topbar--searching' : ''}`}>
         <button className="btn btn--icon" aria-expanded={narrow ? drawerOpen : settings.sidebar} aria-controls="sidebar"
@@ -239,11 +241,11 @@ export function App() {
           expanded={searching} autoFocus={settings.focusSearch} activeId={searching && results.length ? resultId(selected) : undefined} />
         {query !== '' && <button type="button" className="btn search-cancel" onClick={() => { setQuery(''); (document.activeElement as HTMLElement | null)?.blur?.(); }}>Cancel</button>}
         <div className="topbar-actions">
-          <button className="btn btn--primary btn--add" onClick={() => setDialog({ editing: null })} aria-label="Add bookmark" title="Add bookmark">
+          {!readOnly && <button className="btn btn--primary btn--add" onClick={() => setDialog({ editing: null })} aria-label="Add bookmark" title="Add bookmark">
             <svg className="btn-ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M6 3.5h12a1 1 0 0 1 1 1V21l-7-4.5L5 21V4.5a1 1 0 0 1 1-1z" /><path d="M12 7.2l1.2 2.4 2.7.4-1.95 1.9.45 2.7L12 13.3l-2.4 1.3.45-2.7L8.1 10l2.7-.4z" fill="#fde047" stroke="#fde047" strokeWidth="1" />
             </svg>
-          </button>
+          </button>}
           <ViewMenu onEditTabs={() => setTabsOpen(true)} />
           {advanced && (hiddenN > 0 || showHidden) && (
             <button className={`btn btn--hidden${showHidden ? ' btn--hidden-on' : ''}`} aria-pressed={showHidden} aria-label={`Hidden items: ${hiddenN}, ${showHidden ? 'shown' : 'not shown'}`}
@@ -267,17 +269,17 @@ export function App() {
                 : <><span className="sync-idle">⟳ Sync</span><span className="sync-hover">✓ Synced</span></>}
             </button>
           )}
-          <button className="btn btn--io" onClick={() => setDataOpen(true)} aria-label="Import / Export" title="Import / Export">
+          {!readOnly && <button className="btn btn--io" onClick={() => setDataOpen(true)} aria-label="Import / Export" title="Import / Export">
             <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M8 20V5" /><path d="M4 9l4-4 4 4" /><path d="M16 4v15" /><path d="M12 15l4 4 4-4" />
             </svg>
-          </button>
-          <button ref={settingsBtn} className="btn btn--settings" onClick={() => setSettingsOpen(true)} aria-haspopup="dialog" aria-label="Settings" title="Settings">⚙</button>
+          </button>}
+          {!readOnly && <button ref={settingsBtn} className="btn btn--settings" onClick={() => setSettingsOpen(true)} aria-haspopup="dialog" aria-label="Settings" title="Settings">⚙</button>}
         </div>
       </header>
 
       {drawerOpen && <div className="drawer-backdrop" onClick={() => setDrawerOpen(false)} aria-hidden />}
-      {narrow && drawerOpen && (
+      {narrow && drawerOpen && !readOnly && (
         <div className="drawer-foot">
           <button type="button" className="btn" onClick={() => { setDrawerOpen(false); setDataOpen(true); }}>Import / Export</button>
           {advanced && sync.status.linked && (
@@ -287,14 +289,16 @@ export function App() {
           )}
         </div>
       )}
-      <button type="button" className="fab" aria-label="Add bookmark" title="Add bookmark" onClick={() => setDialog({ editing: null })}>+</button>
-      <DndContext sensors={sensors} collisionDetection={collisionDetection} accessibility={{ announcements }}
+      {!readOnly && <button type="button" className="fab" aria-label="Add bookmark" title="Add bookmark" onClick={() => setDialog({ editing: null })}>+</button>}
+      <DndContext sensors={readOnly ? noSensors : sensors} collisionDetection={collisionDetection} accessibility={{ announcements }}
         autoScroll={{ threshold: { x: 0.1, y: 0.1 }, acceleration: DRAG_CONFIG.AUTO_SCROLL_MAX_SPEED_PX }}
         onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDragging(null)}>
       <Sidebar bookmarkDragging={dragging?.type === 'bookmark'} onStyleGroup={setStyleGroupId} />
 
       <main className="main" id="main" tabIndex={-1} aria-label="Bookmarks">
-        {total === 0 && view.kind === 'all' ? (
+        {total === 0 && view.kind === 'all' && readOnly ? (
+          <div className="empty"><h2>Nothing here</h2><p>This page has no bookmarks. Make a new one from Beeline on your computer.</p></div>
+        ) : total === 0 && view.kind === 'all' ? (
           <div className="empty">
             <h2>Add your first bookmark</h2>
             <p>Your bookmarks live only in this browser, on this computer. Nothing is sent anywhere.</p>
@@ -325,7 +329,7 @@ export function App() {
               <Launchpad numbers={settings.showNumbers ? numbering : undefined} preferred={preferredList} often={oftenList} newTab={newTab} isHidden={(b) => isBookmarkHidden(data, b, now, true)}
                 onOpen={trackOpen} onMenu={openMenu} />
             )}
-            {tabScope.views.length > 0 && view.kind !== 'preferred' && total > 0 && <TabBar onEdit={() => setTabsOpen(true)} />}
+            {tabScope.views.length > 0 && view.kind !== 'preferred' && total > 0 && <TabBar onEdit={readOnly ? undefined : () => setTabsOpen(true)} />}
             {view.kind === 'preferred' && (
               <section className="section section--preferred" aria-label="Preferred">
                 <h2 className="section-title"><span className="launch-star" aria-hidden>★</span> Preferred <span className="count">{preferredList.length}</span></h2>
@@ -366,7 +370,7 @@ export function App() {
                 onToggleCollapse={sec.id && view.kind === 'all' && !filtering ? () => commit((s) => setGroupCollapsed(s, sec.id as string)) : undefined}
                 color={sec.id ? data.groups[sec.id]?.color : undefined} emoji={sec.id ? data.groups[sec.id]?.emoji : undefined}
                 data={data} tagFilter={tagFilter} onMenu={openMenu} onTag={toggleTag} newTab={newTab} onOpen={trackOpen}
-                onGroupMenu={sec.id && advanced ? (p) => setGroupMenu({ ...p, groupId: sec.id as string }) : undefined}
+                onGroupMenu={sec.id && advanced && !readOnly ? (p) => setGroupMenu({ ...p, groupId: sec.id as string }) : undefined}
                 onTagGroup={sec.id && advanced ? () => tagGroup(sec.id as string) : undefined}
                 compact={settings.layout === 'compact'} now={now}
                 groupHidden={sec.id !== null && !!data.groups[sec.id] && isHiddenFlag(data.groups[sec.id], now)} groupPromoted={sec.id !== null && !!data.groups[sec.id]?.promoted} />
@@ -394,7 +398,13 @@ export function App() {
                   onSelect: () => commit((s) => setGroupHidden(s, groupMenu.groupId, true, untilFor(c.days, Date.now())), 'Group hidden. Find it again under 👁 Hidden.'),
                 })) }]) ]} />
       )}
-      {menu && (
+      {menu && readOnly && (
+          <ContextMenu x={menu.x} y={menu.y} onClose={() => setMenu(null)} items={[
+            { label: 'Open in new tab', onSelect: () => open(menu.bookmark, true) },
+            { label: 'Copy address', onSelect: () => { void navigator.clipboard?.writeText(menu.bookmark.url).then(() => notify('Address copied.'), () => notify('Could not copy the address.')); } },
+          ]} />
+        )}
+      {menu && !readOnly && (
           <ContextMenu x={menu.x} y={menu.y} onClose={() => setMenu(null)} items={[
             { label: 'Open in new tab', onSelect: () => open(menu.bookmark, true) },
             { label: 'Edit', onSelect: () => setDialog({ editing: menu.bookmark }) },

@@ -28,7 +28,7 @@ function RenameInput(props: { initial: string; onDone(name: string | null): void
 }
 
 /** One sidebar group: sortable (reorder groups) and a drop target (drop a bookmark to move it in). */
-function GroupRow(props: { id: string; children: (h: { handle: object }) => React.ReactNode; onContextMenu(e: React.MouseEvent): void; onMouseDown?(e: React.MouseEvent): void }) {
+function GroupRow(props: { id: string; children: (h: { handle: object }) => React.ReactNode; onContextMenu?(e: React.MouseEvent): void; onMouseDown?(e: React.MouseEvent): void }) {
   const sortable = useSortable({ id: GROUP_PREFIX + props.id, data: { type: 'group' } });
   const drop = useDroppable({ id: SIDE_PREFIX + props.id, data: { type: 'side', groupId: props.id } });
   return (
@@ -47,7 +47,8 @@ function UngroupedDrop() {
 }
 
 export function Sidebar(props: { bookmarkDragging: boolean; onStyleGroup(id: string): void }) {
-  const { data, view, setView, commit, settings, notify, browser, updateSettings, advanced } = useStore();
+  const { data, view, setView, commit, settings, notify, browser, updateSettings, advanced: advancedMode, readOnly } = useStore();
+  const advanced = advancedMode && !readOnly;
   const tabScope = useTabScope();
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; groupId: string } | null>(null);
@@ -131,25 +132,25 @@ export function Sidebar(props: { bookmarkDragging: boolean; onStyleGroup(id: str
       <SortableContext items={groups.map((g) => GROUP_PREFIX + g.id)}
         strategy={props.bookmarkDragging ? () => null : verticalListSortingStrategy}>
         {groups.map((g) => (
-          <GroupRow key={g.id} id={g.id} onMouseDown={(e) => startRightDrag(e, g.id)}
-            onContextMenu={(e) => { e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY, groupId: g.id }); }}>
+          <GroupRow key={g.id} id={g.id} onMouseDown={readOnly ? undefined : (e) => startRightDrag(e, g.id)}
+            onContextMenu={readOnly ? undefined : (e) => { e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY, groupId: g.id }); }}>
             {({ handle }) => renamingId === g.id ? (
               <RenameInput initial={g.name} onDone={(n) => finishRename(g.id, n)} />
             ) : (
               <>
                 <button className="side-item" aria-current={view.kind === 'group' && view.id === g.id ? 'page' : undefined}
-                  onClick={() => setView({ kind: 'group', id: g.id })} onDoubleClick={() => setRenamingId(g.id)} {...handle}>
+                  onClick={() => setView({ kind: 'group', id: g.id })} onDoubleClick={readOnly ? undefined : () => setRenamingId(g.id)} {...(readOnly ? {} : handle)}>
                   <span className="truncate">{g.color && <span className="side-dot" style={{ background: g.color }} aria-hidden />}{g.emoji && <span className="side-emoji" aria-hidden>{g.emoji} </span>}{g.name}{g.promoted ? <span className="tile-badge">★ in Preferred</span> : isHiddenFlag(g, now) && <span className="tile-badge">hidden</span>}</span><span className="count">{countIn(g.id)}</span>
                 </button>
-                <button className="side-more" aria-label={`Actions for group ${g.name}`} aria-haspopup="menu"
-                  onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setMenu({ x: r.left, y: r.bottom + 4, groupId: g.id }); }}>⋯</button>
+                {!readOnly && <button className="side-more" aria-label={`Actions for group ${g.name}`} aria-haspopup="menu"
+                  onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setMenu({ x: r.left, y: r.bottom + 4, groupId: g.id }); }}>⋯</button>}
               </>
             )}
           </GroupRow>
         ))}
       </SortableContext>
       {props.bookmarkDragging && <UngroupedDrop />}
-      <button className="side-item side-add" onClick={createGroup}>+ New group</button>
+      {!readOnly && <button className="side-item side-add" onClick={createGroup}>+ New group</button>}
       {advanced && groups.length > 0 && (
         <button className="side-item side-add" onClick={() => commit((s) => setAllCollapsed(s, !groups.every((g) => g.collapsed)))}
           title="Collapse or expand every group on the dashboard">{groups.every((g) => g.collapsed) ? '▸ Expand all groups' : '▾ Collapse all groups'}</button>

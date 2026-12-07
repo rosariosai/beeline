@@ -5,6 +5,19 @@ import { buildManifest } from './scripts/manifest.mjs';
 
 export default defineConfig(({ mode }) => {
   const target = mode === 'firefox' ? 'firefox' : 'chrome';
+  if (mode === 'viewer') {
+    // The phone page: one HTML file, built separately and inlined by scripts/build-viewer.mjs.
+    return {
+      base: './',
+      publicDir: false,
+      define: { __TARGET__: JSON.stringify('chrome') },
+      plugins: [react()],
+      build: {
+        outDir: 'dist/viewer', emptyOutDir: true, target: 'es2022', sourcemap: false, cssCodeSplit: false, assetsInlineLimit: 1_000_000,
+        rollupOptions: { input: { viewer: resolve('viewer.html') } as Record<string, string>, output: { inlineDynamicImports: true, entryFileNames: 'assets/viewer.js', assetFileNames: 'assets/viewer[extname]' } },
+      },
+    };
+  }
   const test = process.env.TN_TEST === '1'; // dist/chrome-test: extra permission for e2e only
   return {
     base: './',

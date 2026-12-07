@@ -46,7 +46,7 @@ export const TileIcon = memo(function TileIcon({ bookmark }: { bookmark: IconBoo
     );
   }
   if (icon.kind === 'image' && imageUrl) {
-    return <span className="tile-icon tile-icon--image" aria-hidden><img src={imageUrl} alt="" /><MarkChar mark={bookmark.mark} /></span>;
+    return <span className="tile-icon tile-icon--image" style={icon.bg ? { background: icon.bg } : undefined} aria-hidden><img src={imageUrl} alt="" /><MarkChar mark={bookmark.mark} /></span>;
   }
   const src = icon.kind === 'auto' && !failed ? faviconUrl(bookmark.url) : null;
   if (src) {

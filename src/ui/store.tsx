@@ -10,6 +10,8 @@ export interface Toast { id: number; message: string; undo?: () => void }
 interface Store {
   /** Local database handle (for features outside the bookmark state). */
   db: Db;
+  /** True on the phone page: nothing is stored, nothing can be changed. */
+  readOnly: boolean;
   data: DataState;
   /** Everything stored, including links that are not shown in this browser (backups, sync). */
   allData: DataState;
@@ -50,8 +52,9 @@ export const useStore = (): Store => {
 
 const TOAST_MS = 8000;
 
-export function StoreProvider(props: { db: Db; browser: BrowserId; initialData: DataState; initialSettings: Settings; children: ReactNode }) {
+export function StoreProvider(props: { db: Db; browser: BrowserId; initialData: DataState; initialSettings: Settings; readOnly?: boolean; children: ReactNode }) {
   const { db } = props;
+  const readOnly = !!props.readOnly;
   const [allData, setData] = useState(props.initialData);
   // What the screens show: the extensions links of other browsers are left out. Backups, sync and edits use allData.
   const data = useMemo(() => withoutForeignExtLinks(allData, props.browser), [allData, props.browser]);
@@ -71,12 +74,13 @@ export function StoreProvider(props: { db: Db; browser: BrowserId; initialData: 
 
   const persist = useCallback(
     (prev: DataState, next: DataState) => {
+      if (readOnly) return;
       const d = diffState(prev, next);
       if (isEmptyDiff(d)) return;
       // Serialise writes so they land in order.
       queue.current = queue.current.then(() => applyDiff(db, d)).catch((e) => console.error('save failed', e));
     },
-    [db],
+    [db, readOnly],
   );
 
   const dismissToast = useCallback(() => {
@@ -118,9 +122,9 @@ export function StoreProvider(props: { db: Db; browser: BrowserId; initialData: 
       const next = { ...settingsRef.current, ...patch };
       settingsRef.current = next;
       setSettings(next);
-      void saveSettings(db, next);
+      if (!readOnly) void saveSettings(db, next);
     },
-    [db],
+    [db, readOnly],
   );
 
   // Picking a group / All in the sidebar leaves search, and is remembered for "start where I left off".
@@ -132,7 +136,7 @@ export function StoreProvider(props: { db: Db; browser: BrowserId; initialData: 
   }, [updateSettings]);
 
   const undoLast = useCallback(() => toast?.undo?.(), [toast]);
-  const trackOpen = useCallback((id: string) => commit((s) => recordOpen(s, id, Date.now())), [commit]);
+  const trackOpen = useCallback((id: string) => !readOnly && commit((s) => recordOpen(s, id, Date.now())), [commit, readOnly]);
 
   // If the active group disappears (deleted), fall back to All.
   useEffect(() => {
@@ -175,8 +179,8 @@ export function StoreProvider(props: { db: Db; browser: BrowserId; initialData: 
   }, [toast]);
 
   const value = useMemo<Store>(
-    () => ({ db, data, allData, browser: props.browser, settings, rawSettings, advanced: rawSettings.mode === 'advanced', view, tagFilter, query, setQuery, toast, setView, toggleTag, clearTags, commit, updateSettings, dismissToast, undoLast, trackOpen, getData: () => dataRef.current, notify: showToast }),
-    [db, data, allData, props.browser, settings, rawSettings, view, tagFilter, query, toast, setView, toggleTag, clearTags, commit, updateSettings, dismissToast, undoLast, trackOpen, showToast],
+    () => ({ db, readOnly, data, allData, browser: props.browser, settings, rawSettings, advanced: rawSettings.mode === 'advanced', view, tagFilter, query, setQuery, toast, setView, toggleTag, clearTags, commit, updateSettings, dismissToast, undoLast, trackOpen, getData: () => dataRef.current, notify: showToast }),
+    [db, readOnly, data, allData, props.browser, settings, rawSettings, view, tagFilter, query, toast, setView, toggleTag, clearTags, commit, updateSettings, dismissToast, undoLast, trackOpen, showToast],
   );
   return <Ctx.Provider value={value}>{props.children}</Ctx.Provider>;
 }
