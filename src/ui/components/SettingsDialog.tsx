@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { canKeepFile, type SyncApi } from '../sync';
 import { CONTENT_SCOPE, DEFAULT_SCOPE, FULL_SCOPE, type SyncScope } from '../../core/syncfile';
 import type { Settings } from '../../core/types';
-import { extensionVersion, IS_WEB } from '../../browser/api';
+import { extensionVersion, IS_WEB, IS_NATIVE } from '../../browser/api';
 import { InstallCard } from './InstallCard';
 import { useStore } from '../store';
 import { saveBrowserOverride } from '../../data/db';
@@ -169,7 +169,7 @@ export function SettingsDialog(props: { onClose(): void; onOpenData(): void; syn
             options={[{ value: 'all', label: 'All bookmarks' }, { value: 'last', label: 'Where I left off' }]} />
         </section>
 
-        {IS_WEB && <InstallCard num={num()} />}
+        {IS_WEB && !IS_NATIVE && <InstallCard num={num()} />}
 
         <section className="data-section settings-card" style={{ '--sc': '#94a3b8' } as React.CSSProperties}>
           <h3><span className="sc-icon" aria-hidden>💾</span><span className="sc-num">{num()}</span>Your data</h3>

@@ -35,6 +35,8 @@ export async function getBrowserBookmarkTree(): Promise<import('../core/importin
 
 /** Ask for access to one website so an image from it can be downloaded once and stored locally. */
 export const IS_WEB = __TARGET__ === 'web';
+/** True inside the Android app (the web build wrapped by Capacitor), false in a normal browser. */
+export const IS_NATIVE = IS_WEB && !!(window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.();
 
 export async function requestOriginAccess(url: string): Promise<boolean> {
   if (IS_WEB) return true; // a web page talks to its own server: no permission needed

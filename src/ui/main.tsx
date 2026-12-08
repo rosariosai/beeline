@@ -5,7 +5,7 @@ import { diffState, ensureBrowserTopGroups, ensureDocLinks, ensureExtensionLinks
 import { dedupeTopGroups } from '../core/topgroups';
 import { newId } from '../core/id';
 import { isInternalUrl } from '../core/url';
-import { detectBrowser, openInternalUrl, IS_WEB } from '../browser/api';
+import { detectBrowser, openInternalUrl, IS_WEB, IS_NATIVE } from '../browser/api';
 import { setCurrentBrowser } from '../core/hidden';
 import { App } from './App';
 import { gcImages, initImages } from './images';
@@ -54,7 +54,7 @@ async function boot() {
     const forced = await getBrowserOverride(db).catch(() => undefined);
     const browser = forced === 'chrome' || forced === 'brave' || forced === 'firefox' ? forced : await detectBrowser();
     setCurrentBrowser(browser);
-    if (IS_WEB && 'serviceWorker' in navigator && location.protocol !== 'file:') void navigator.serviceWorker.register('sw.js').then((reg) => { // works offline once opened; tell the person when a new version arrives
+    if (IS_WEB && !IS_NATIVE && 'serviceWorker' in navigator && location.protocol !== 'file:') void navigator.serviceWorker.register('sw.js').then((reg) => { // works offline once opened; tell the person when a new version arrives
       reg.addEventListener('updatefound', () => {
         const w = reg.installing;
         w?.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) window.dispatchEvent(new Event('beeline-update')); });
