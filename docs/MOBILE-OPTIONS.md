@@ -6,6 +6,8 @@ summary: What Beeline can do on phones and tablets: the easy options, the medium
 ---
 # Beeline on mobile: options
 
+> **Update 2026-12-08:** options 1 (Phone page, 2.8.0), 2 (web app / PWA) and 5 for Android (Capacitor app, 2.9.0) are built. See [ANDROID.md](ANDROID.md). Still open: share sheet add (3), sync (4), iPhone.
+
 ## The core problem
 Beeline today is a **browser extension that replaces the New Tab page**. Phone browsers mostly do not allow that:
 - Chrome and Brave on Android: no extensions. Safari on iPhone: extensions exist but cannot replace the new tab page. Firefox for Android: supports some extensions, but a "new tab override" is probably not among them (check).

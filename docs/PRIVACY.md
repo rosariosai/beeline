@@ -9,6 +9,8 @@ Beeline does not collect, transmit or share any data. It has no account, no serv
 
 **What is stored.** Your bookmarks, groups, tags, custom icon images and settings are saved in your browser's local storage (IndexedDB) on your computer. Removing the extension or clearing its site data deletes them. Nothing leaves your computer unless you export a file or turn on Sync yourself.
 
+**Android app.** The Android app keeps the same data in its own private storage on the phone (Android's automatic cloud backup is switched off for the app, so use Export for your own backups). It asks only for the Internet permission, used when you open a bookmark. When you export a backup, the file is handed to the Android share sheet and goes only where you choose.
+
 **Sync (optional, off by default).** If you link a sync file (Chrome and Brave), Beeline reads and writes that one file in a folder you chose. If that folder belongs to a cloud drive, the drive's own service uploads it; Beeline itself sends nothing anywhere.
 
 **Permissions.**

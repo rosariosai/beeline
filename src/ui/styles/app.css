@@ -632,7 +632,8 @@ body { background: radial-gradient(1200px 600px at 70% -10%, color-mix(in srgb, 
 
 /* ---- Phone layout (2.5.0): two-row header, floating Add button, sheets, 44 px touch targets ---- */
 .fab, .search-cancel, .drawer-foot { display: none; }
-@media (hover: none) { .tile-menu-btn, .launch-menu-btn { opacity: 1; } }
+/* Touch screens: no ⋯ buttons on tiles; press and hold a tile to open its menu (still reachable for screen readers). */
+@media (hover: none) { .tile-menu-btn, .launch-menu-btn { opacity: 0; pointer-events: none; } }
 @media (max-width: 720px) {
   .topbar { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--glass-strong); }
   .topbar { display: grid; grid-template-columns: 44px auto 1fr 44px 44px; grid-template-rows: 48px 48px; align-items: center; gap: 4px 8px;

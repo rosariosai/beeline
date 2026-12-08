@@ -8,3 +8,12 @@ vite.config.ts.timestamp-*
 *.log
 coverage/
 public/phone-template.html
+android/keystore.properties
+android/*.jks
+android/*.keystore
+android/local.properties
+android/.gradle/
+android/build/
+android/app/build/
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor*.json

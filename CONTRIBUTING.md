@@ -14,6 +14,9 @@ Thanks for helping. Beeline is a small local-first extension; please keep it tha
 
 Load `dist/chrome` (or `dist/firefox`) as described in the README, then `npm run dev` to rebuild on change and reload the extension.
 
+## Android app
+The Android app wraps the web build; see `docs/ANDROID.md`. Do not commit keystores or `android/keystore.properties`.
+
 ## Pull requests
 1. One change per pull request, with a short description of what and why.
 2. `npm run typecheck` and `npm test` must pass (CI runs them, plus the build).

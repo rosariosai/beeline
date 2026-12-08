@@ -1,0 +1,9 @@
+{
+  "appId": "io.github.rosariosai.beeline",
+  "appName": "Beeline",
+  "webDir": "dist/web",
+  "backgroundColor": "#0b1020",
+  "android": {
+    "allowMixedContent": false
+  }
+}

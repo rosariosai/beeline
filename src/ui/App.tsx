@@ -107,6 +107,13 @@ export function App() {
     setDragging({ type: e.active.data.current?.type === 'group' ? 'group' : e.active.data.current?.type === 'launch' ? 'launch' : 'bookmark', id: String(e.active.id) });
   const onDragEnd = (e: DragEndEvent) => {
     setDragging(null);
+    // Touch: press and hold without moving is "show the menu" (the ⋯ buttons are hidden on touch screens); moving is a drag.
+    const kind = e.active.data.current?.type;
+    if (e.activatorEvent?.type === 'touchstart' && (kind === 'bookmark' || kind === 'launch') && Math.abs(e.delta.x) < DRAG_CONFIG.SLOP_THRESHOLD_PX && Math.abs(e.delta.y) < DRAG_CONFIG.SLOP_THRESHOLD_PX) {
+      const bm = data.bookmarks[String(e.active.id).replace(/^launch:/, '')];
+      const r = e.active.rect.current.initial;
+      if (bm && r) { setMenu({ x: r.left, y: r.bottom + 4, bookmark: bm }); return; }
+    }
     // Left-button drop of a group on a tab: copy it into that tab (it stays in the tab it is in).
     const ov = e.over?.data.current as { type?: string; tabId?: string } | undefined;
     if (ov?.type === 'tab' && ov.tabId && e.active.data.current?.type === 'group') {

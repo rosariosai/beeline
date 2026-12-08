@@ -4,7 +4,7 @@ A visual bookmark dashboard for your browser's New Tab page. Chrome, Brave and F
 
 > Status: **beta** (v2.9.0). Used daily in Chrome and Brave; the Firefox build works but has less testing and no automatic sync.
 >
-> **Desktop only for now.** Beeline is a desktop-browser extension (Chrome, Brave, Firefox on Windows, macOS and Linux). Phones and tablets are not supported in this release; the layout adapts to narrow windows and has touch gestures, but there is no mobile app or web version yet.
+> **Android app (beta).** Beeline also runs on Android phones as a standalone app: the same dashboard, with its own private storage on the phone. Download the APK from the [Releases page](https://github.com/rosariosai/beeline/releases) (look for `android-v…`), open it on the phone and allow installs from your browser; bring your bookmarks with Import (a `.json` backup from the desktop). On a phone, press and hold a bookmark to open its menu, or keep holding and drag to reorder. iPhone is not supported. The browser extension is still desktop only (Chrome, Brave, Firefox on Windows, macOS and Linux).
 
 Use it as a plain bookmark page, or as a quick personal start page or lab dashboard: group your instruments, data, papers and daily sites into tabs.
 
@@ -55,6 +55,7 @@ Instant search:
 
 - **Chrome and Brave:** [Beeline on the Chrome Web Store](https://chromewebstore.google.com/detail/beeline-%E2%80%94-bookmark-dashbo/jliligpephbbdhejkhipflpdefapgbeo)
 - **Firefox:** [Beeline on Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/beeline-bookmark-dashboard/)
+- **Android:** the APK on the [Releases page](https://github.com/rosariosai/beeline/releases) (Google Play listing in preparation)
 
 ### From source
 
@@ -65,6 +66,8 @@ Requires Node.js 20 or newer.
 
 - **Chrome / Brave:** open `chrome://extensions` (or `brave://extensions`), turn on Developer mode, **Load unpacked**, choose `dist/chrome`, open a new tab.
 - **Firefox:** open `about:debugging#/runtime/this-firefox`, **Load Temporary Add-on...**, choose `dist/firefox/manifest.json`. Firefox forgets temporary add-ons when it closes.
+
+- **Android app:** `npm run android:apk` (needs JDK 21 and the Android SDK). See [docs/ANDROID.md](docs/ANDROID.md).
 
 More detail, sync and settings: [docs/INSTALL.md](docs/INSTALL.md).
 
@@ -83,7 +86,7 @@ Everything stays in your browser's local storage. No network requests except the
 
 ## Documents
 
-[Changelog](docs/CHANGELOG.md) · [Install and settings](docs/INSTALL.md) · [Privacy](docs/PRIVACY.md) · [Firefox test list](docs/FIREFOX-CHECKLIST.md)
+[Changelog](docs/CHANGELOG.md) · [Install and settings](docs/INSTALL.md) · [Android app](docs/ANDROID.md) · [Privacy](docs/PRIVACY.md) · [Firefox test list](docs/FIREFOX-CHECKLIST.md)
 
 ## Licence
 
