@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS, emptyState, type Tab } from '../src/core/types';
 import { addBookmark, addGroup } from '../src/core/ops';
-import { moveGroupToTab, ALL_TAB_ID, OTHER_TAB_ID, activeTabView, clampScale, cleanTabs, groupIdsIn, pruneTabs, showsUngrouped, tabViews, toggleGroupInTab } from '../src/core/tabs';
+import { moveGroupToTab, setTabColor, stepScale, ALL_TAB_ID, OTHER_TAB_ID, activeTabView, clampScale, cleanTabs, groupIdsIn, pruneTabs, showsUngrouped, tabViews, toggleGroupInTab } from '../src/core/tabs';
 import { numberBookmarks } from '../src/core/numbering';
 import { buildExportFile, parseExportFile } from '../src/core/exporting';
 import { mergeView, viewOf } from '../src/core/syncfile';
@@ -106,5 +106,31 @@ describe('tabs in the rest of the app', () => {
     expect(mergeView(base, local, remote).view.preferredScale).toBe(3); // changed only here: kept
     const withTabs = { ...remote, tabs: tabs };
     expect(mergeView(base, local, withTabs).view.tabs).toEqual(tabs);
+  });
+});
+
+describe('tab colour', () => {
+  it('old tabs without a colour load with none', () => {
+    expect(cleanTabs([{ id: 'a', name: 'Work', groupIds: [] }])[0].color).toBeUndefined();
+  });
+  it('keeps a palette colour and drops anything else', () => {
+    expect(cleanTabs([{ id: 'a', name: 'Work', groupIds: [], color: '#4f8cf6' }])[0].color).toBe('#4f8cf6');
+    expect(cleanTabs([{ id: 'a', name: 'Work', groupIds: [], color: 'red; background:url(x)' }])[0].color).toBeUndefined();
+    expect(cleanTabs([{ id: 'a', name: 'Work', groupIds: [], color: 42 }])[0].color).toBeUndefined();
+  });
+  it('setTabColor sets, clears and ignores unknown tabs', () => {
+    const t: Tab[] = [{ id: 'a', name: 'A', groupIds: [] }];
+    expect(setTabColor(t, 'a', '#ef4444')[0].color).toBe('#ef4444');
+    expect(setTabColor(setTabColor(t, 'a', '#ef4444'), 'a', null)[0].color).toBeUndefined();
+    expect(setTabColor(t, 'zzz', '#ef4444')).toBe(t);
+  });
+});
+
+describe('stepScale', () => {
+  it('moves in 0.25 steps and stays inside 1 to 4', () => {
+    expect(stepScale(1.75, 1)).toBe(2);
+    expect(stepScale(1.75, -1)).toBe(1.5);
+    expect(stepScale(4, 1)).toBe(4);
+    expect(stepScale(1, -1)).toBe(1);
   });
 });

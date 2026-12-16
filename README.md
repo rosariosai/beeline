@@ -54,6 +54,7 @@ Instant search:
 ## Install
 
 - **Chrome and Brave:** [Beeline on the Chrome Web Store](https://chromewebstore.google.com/detail/beeline-%E2%80%94-bookmark-dashbo/jliligpephbbdhejkhipflpdefapgbeo)
+- **Android:** the Beeline app (Google Play listing in preparation; build from `android/`, see [android/README.md](android/README.md)).
 - **Firefox:** [Beeline on Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/beeline-bookmark-dashboard/)
 
 ### From source
@@ -79,11 +80,11 @@ Pure logic lives in `src/core` and is covered by tests; screens are in `src/ui`;
 
 ## Privacy
 
-Everything stays in your browser's local storage. No network requests except the ones your browser makes when you open a bookmark. Details and permissions: [docs/PRIVACY.md](docs/PRIVACY.md).
+Everything stays in your browser's local storage. No network requests except the ones your browser makes when you open a bookmark. Details and permissions: [docs/PRIVACY.md](docs/PRIVACY.md). The Android app asks for no permissions and makes no network requests: [docs/PRIVACY-ANDROID.md](docs/PRIVACY-ANDROID.md).
 
 ## Documents
 
-[Changelog](docs/CHANGELOG.md) · [Install and settings](docs/INSTALL.md) · [Privacy](docs/PRIVACY.md) · [Firefox test list](docs/FIREFOX-CHECKLIST.md)
+[Changelog](docs/CHANGELOG.md) · [Install and settings](docs/INSTALL.md) · [Privacy](docs/PRIVACY.md) · [Privacy (Android app)](docs/PRIVACY-ANDROID.md) · [Firefox test list](docs/FIREFOX-CHECKLIST.md)
 
 ## Licence
 

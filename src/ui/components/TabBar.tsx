@@ -8,14 +8,15 @@ import { groupIdsIn, showsUngrouped } from '../../core/tabs';
 import { bookmarksIn, sortedGroups } from '../../core/ops';
 
 /** One tab. Real tabs are drop targets: drop a group from the sidebar to copy it here (right-button drop moves it). */
-function TabButton(props: { v: TabView; on: boolean; count: number; onPick(): void }) {
-  const { v, on, count } = props;
+function TabButton(props: { v: TabView; on: boolean; count: number; color?: string; onPick(): void }) {
+  const { v, on, count, color } = props;
   const drop = useDroppable({ id: `tab:${v.id}`, disabled: v.kind !== 'tab', data: { type: 'tab', tabId: v.id } });
   return (
     <button ref={drop.setNodeRef} type="button" role="tab" aria-selected={on} tabIndex={on ? 0 : -1} {...(v.kind === 'tab' ? { 'data-drop-tab': v.id } : {})}
-      className={`tab${on ? ' tab--on' : ''}${drop.isOver ? ' tab--drop' : ''}`} onClick={props.onPick}
+      className={`tab${on ? ' tab--on' : ''}${drop.isOver ? ' tab--drop' : ''}${color ? ' tab--coloured' : ''}`} onClick={props.onPick}
+      style={color ? ({ '--tab-color': color } as React.CSSProperties) : undefined}
       title={`${v.name}: ${count} group${count === 1 ? '' : 's'}${v.kind === 'tab' ? '. Drop a group here to copy it into this tab; right-button drop moves it.' : ''}`}>
-      <span className="truncate">{v.name}</span><span className="count">{count}</span>
+      {color && <span className="tab-dot" aria-hidden />}<span className="truncate">{v.name}</span><span className="count">{count}</span>
     </button>
   );
 }
@@ -47,7 +48,7 @@ export function TabBar(props: { onEdit?(): void }) {
     <div className="tabbar">
       <div className="tabbar-list" role="tablist" aria-label="Tabs" ref={list} onKeyDown={onKey}>
         {views.map((v) => (
-          <TabButton key={v.id} v={v} on={v.id === current?.id} count={countOf(v)} onPick={() => pick(v.id)} />
+          <TabButton key={v.id} v={v} on={v.id === current?.id} count={countOf(v)} color={v.kind === 'tab' ? settings.tabs.find((t) => t.id === v.id)?.color : undefined} onPick={() => pick(v.id)} />
         ))}
       </div>
       {props.onEdit && <button type="button" className="tab-edit" aria-label="Edit tabs" title="Edit tabs: which groups are in which tab" onClick={props.onEdit}>✎ Edit tabs</button>}

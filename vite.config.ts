@@ -7,17 +7,24 @@ import { readFileSync } from 'node:fs';
 
 const version = JSON.parse(readFileSync('./package.json', 'utf8')).version as string;
 
+function androidVersion(): string {
+  const m = /versionName\s+'([^']+)'/.exec(readFileSync('./android/app/build.gradle', 'utf8'));
+  return m ? m[1] : version;
+}
+
 export default defineConfig(({ mode }) => {
   const target = mode === 'firefox' ? 'firefox' : 'chrome';
-  if (mode === 'web') {
+  if (mode === 'web' || mode === 'android') {
     // The installable phone app (PWA): the same dashboard in a web page, with its own storage and an offline copy.
+    // Mode 'android' is the same build in dist/android; the Android app (android/) bundles it and never registers the offline script.
     return {
       base: './',
       publicDir: false,
-      define: { __TARGET__: JSON.stringify('web'), __APP_VERSION__: JSON.stringify(version) },
+      // The Android app shows its own Play version (versionName in android/app/build.gradle), not the extension's number.
+      define: { __TARGET__: JSON.stringify('web'), __APP_VERSION__: JSON.stringify(mode === 'android' ? androidVersion() : version) },
       plugins: [react(), pwaFiles()],
       build: {
-        outDir: 'dist/web', emptyOutDir: true, target: 'es2022', sourcemap: false,
+        outDir: `dist/${mode}`, emptyOutDir: true, target: 'es2022', sourcemap: false,
         rollupOptions: { input: { index: resolve('index.html') } as Record<string, string>, output: { entryFileNames: 'assets/[name].js', chunkFileNames: 'assets/[name].js', assetFileNames: 'assets/[name][extname]' } },
       },
     };

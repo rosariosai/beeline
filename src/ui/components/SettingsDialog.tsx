@@ -4,6 +4,7 @@ import { CONTENT_SCOPE, DEFAULT_SCOPE, FULL_SCOPE, type SyncScope } from '../../
 import type { Settings } from '../../core/types';
 import { extensionVersion, IS_WEB } from '../../browser/api';
 import { InstallCard } from './InstallCard';
+import { isAndroidApp } from '../android';
 import { useStore } from '../store';
 import { saveBrowserOverride } from '../../data/db';
 import { canSaveFavicons, collectFavicons } from '../saveFavicons';
@@ -127,8 +128,8 @@ export function SettingsDialog(props: { onClose(): void; onOpenData(): void; syn
             <input type="checkbox" checked={settings.showOften} onChange={(e) => set('showOften', e.target.checked)} />
             Show an “Often used” row
           </label>}
-          <p className="hint">Set a bookmark as preferred in its Edit dialog or with “Set as preferred” in its menu.{advanced ? ' Preferred bookmarks are the same in every browser.' : ''}</p>
-          {advanced && <p className="hint">Each browser has its own group (Top Chrome, Top Brave, Top Firefox), shown normally only in that browser; the others appear under 👁 Hidden. Promote a group to Preferred from its menu.</p>}
+          <p className="hint">Set a bookmark as preferred in its Edit dialog or with “Set as preferred” in its menu.{advanced && !IS_WEB ? ' Preferred bookmarks are the same in every browser.' : ''}</p>
+          {advanced && !IS_WEB && <p className="hint">Each browser has its own group (Top Chrome, Top Brave, Top Firefox), shown normally only in that browser; the others appear under 👁 Hidden. Promote a group to Preferred from its menu.</p>}
         </section>
 
 
@@ -169,7 +170,7 @@ export function SettingsDialog(props: { onClose(): void; onOpenData(): void; syn
             options={[{ value: 'all', label: 'All bookmarks' }, { value: 'last', label: 'Where I left off' }]} />
         </section>
 
-        {IS_WEB && <InstallCard num={num()} />}
+        {IS_WEB && !isAndroidApp() && <InstallCard num={num()} />}
 
         <section className="data-section settings-card" style={{ '--sc': '#94a3b8' } as React.CSSProperties}>
           <h3><span className="sc-icon" aria-hidden>💾</span><span className="sc-num">{num()}</span>Your data</h3>

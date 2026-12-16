@@ -18,7 +18,7 @@ export function InstallCard({ num }: { num: string | number }) {
       <h3><span className="sc-icon" aria-hidden>📲</span><span className="sc-num">{num}</span>Install on your phone</h3>
       {standalone() ? <p className="summary">Beeline is installed: you are using it from the home screen.</p> : (
         <>
-          <p className="hint">Opens full screen from your home screen like a normal app, and keeps working without a connection. Your bookmarks stay on this phone.</p>
+          <p className="hint">Opens full screen from your home screen like a normal app, and keeps working without a connection. Your bookmarks stay on this phone. This web version is meant mainly for iPhone and iPad.</p>
           {canPrompt && (
             <div className="data-actions">
               <button type="button" className="btn btn--primary" onClick={() => { const p = stored(); if (p) void p.prompt().then(() => setCanPrompt(false)); }}>Install Beeline</button>

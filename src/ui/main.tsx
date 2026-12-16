@@ -10,6 +10,7 @@ import { setCurrentBrowser } from '../core/hidden';
 import { App } from './App';
 import { gcImages, initImages } from './images';
 import { StoreProvider } from './store';
+import { isAndroidApp } from './android';
 import './styles/app.css';
 
 async function boot() {
@@ -54,7 +55,8 @@ async function boot() {
     const forced = await getBrowserOverride(db).catch(() => undefined);
     const browser = forced === 'chrome' || forced === 'brave' || forced === 'firefox' ? forced : await detectBrowser();
     setCurrentBrowser(browser);
-    if (IS_WEB && 'serviceWorker' in navigator && location.protocol !== 'file:') void navigator.serviceWorker.register('sw.js').then((reg) => { // works offline once opened; tell the person when a new version arrives
+    if (isAndroidApp()) document.documentElement.classList.add('android-app');
+    if (IS_WEB && !isAndroidApp() && 'serviceWorker' in navigator && location.protocol !== 'file:') void navigator.serviceWorker.register('sw.js').then((reg) => { // works offline once opened; tell the person when a new version arrives
       reg.addEventListener('updatefound', () => {
         const w = reg.installing;
         w?.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) window.dispatchEvent(new Event('beeline-update')); });

@@ -1,6 +1,6 @@
 {
   "name": "bookmarkonly",
-  "version": "2.9.0",
+  "version": "2.12.0",
   "homepage": "https://github.com/rosariosai/beeline",
   "repository": { "type": "git", "url": "git+https://github.com/rosariosai/beeline.git" },
   "bugs": { "url": "https://github.com/rosariosai/beeline/issues" },
@@ -15,6 +15,8 @@
     "build:firefox": "vite build --mode firefox",
     "build:viewer": "node scripts/build-viewer.mjs",
     "build:web": "vite build --mode web",
+    "build:android": "vite build --mode android",
+    "android:assets": "node scripts/android-assets.mjs",
     "build": "npm run build:viewer && npm run build:chrome && npm run build:firefox",
     "zip": "npm run build && node scripts/zip.mjs",
     "test": "vitest run",

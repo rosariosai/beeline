@@ -1,11 +1,13 @@
 // Tabs ("supergroups"): 2 to 5 named sets of groups. Pure logic, no storage and no browser APIs.
 // A group can be in several tabs. Which tab you are on only filters what is shown; nothing is moved or deleted.
-import type { Tab } from './types';
+import { GROUP_COLORS, type Tab } from './types';
 
 export const MAX_TABS = 5;
 export const MIN_SCALE = 1;
 export const MAX_SCALE = 4;
 export const SCALE_STEP = 0.25;
+/** The colours a tab can have (same palette as groups). */
+export const TAB_COLORS: readonly string[] = GROUP_COLORS;
 export const ALL_TAB_ID = '__all';
 export const OTHER_TAB_ID = '__other';
 
@@ -80,7 +82,8 @@ export function cleanTabs(raw: unknown, valid?: Set<string>): Tab[] {
     if (!name) continue;
     seen.add(o.id);
     const ids = Array.isArray(o.groupIds) ? [...new Set(o.groupIds.filter((g): g is string => typeof g === 'string' && (!valid || valid.has(g))))] : [];
-    out.push({ id: o.id, name, groupIds: ids });
+    const color = typeof o.color === 'string' && TAB_COLORS.includes(o.color) ? o.color : undefined;
+    out.push(color ? { id: o.id, name, groupIds: ids, color } : { id: o.id, name, groupIds: ids });
     if (out.length === MAX_TABS) break;
   }
   return out;
@@ -90,3 +93,16 @@ export const clampScale = (v: unknown): number => {
   const n = typeof v === 'number' && Number.isFinite(v) ? v : 1.75;
   return Math.min(MAX_SCALE, Math.max(MIN_SCALE, Math.round(n / SCALE_STEP) * SCALE_STEP));
 };
+
+/** Next Preferred size one step up (1) or down (-1), kept inside MIN_SCALE..MAX_SCALE. */
+export const stepScale = (v: number, dir: 1 | -1): number => clampScale(v + dir * SCALE_STEP);
+
+/** Give a tab a colour (null removes it). Returns the same array when the tab does not exist. */
+export function setTabColor(tabs: Tab[], tabId: string, color: string | null): Tab[] {
+  if (!tabs.some((t) => t.id === tabId)) return tabs;
+  return tabs.map((t) => {
+    if (t.id !== tabId) return t;
+    const { color: _old, ...rest } = t;
+    return color ? { ...rest, color } : rest;
+  });
+}

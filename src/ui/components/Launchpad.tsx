@@ -4,6 +4,7 @@ import type { Bookmark } from '../../core/types';
 import { LAUNCH_PREFIX } from '../dnd';
 import { bookmarkLabel } from '../../core/url';
 import { TileIcon } from './TileIcon';
+import { MAX_SCALE, MIN_SCALE, stepScale } from '../../core/tabs';
 
 type MenuPos = { x: number; y: number };
 
@@ -36,13 +37,25 @@ export function Launchpad(props: {
   newTab: boolean;
   isHidden(b: Bookmark): boolean;
   numbers?: Map<string, number>;
+  /** When given, the bar shows lens, - and + buttons for the Preferred size. */
+  zoom?: { value: number; onChange(next: number): void };
   onOpen(id: string): void;
   onMenu(b: Bookmark, p: MenuPos): void;
 }) {
   const { preferred, often } = props;
   return (
     <section className="launchpad" aria-label="Preferred bookmarks">
-      <h2 className="launch-title"><span className="launch-star" aria-hidden>★</span> Preferred <span className="count">{preferred.length}</span></h2>
+      <div className="launch-head">
+        <h2 className="launch-title"><span className="launch-star" aria-hidden>★</span> Preferred <span className="count">{preferred.length}</span></h2>
+        {props.zoom && (
+          <div className="launch-zoom" role="group" aria-label="Preferred size">
+            <svg className="launch-lens" viewBox="0 0 20 20" width="18" height="18" aria-hidden><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M13 13l5 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+            <button type="button" className="zoom-btn" aria-label="Make Preferred smaller" title="Smaller" disabled={props.zoom.value <= MIN_SCALE} onClick={() => props.zoom!.onChange(stepScale(props.zoom!.value, -1))}>−</button>
+            <output className="zoom-val" aria-live="polite">{props.zoom.value}×</output>
+            <button type="button" className="zoom-btn" aria-label="Make Preferred bigger" title="Bigger" disabled={props.zoom.value >= MAX_SCALE} onClick={() => props.zoom!.onChange(stepScale(props.zoom!.value, 1))}>+</button>
+          </div>
+        )}
+      </div>
       {preferred.length === 0 ? (
         <p className="hint launch-empty">Set a bookmark as preferred in its Edit dialog (or with “Set as preferred” in its menu) and it appears here as a large button.</p>
       ) : (

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../store';
 import { newId } from '../../core/id';
 import { sortedGroups } from '../../core/ops';
-import { MAX_TABS, pruneTabs } from '../../core/tabs';
+import { MAX_TABS, TAB_COLORS, pruneTabs, setTabColor } from '../../core/tabs';
 import type { Tab } from '../../core/types';
 
 /** Edit mode for tabs: name 2 to 5 tabs and tick, for every group, the tabs it appears in. */
@@ -15,7 +15,15 @@ export function TabsDialog(props: { onClose(): void }) {
   useEffect(() => { ref.current?.showModal(); }, []);
 
   const tabName = (i: number) => tabs[i].name.trim() || `Tab ${i + 1}`;
-  const add = () => { if (tabs.length < MAX_TABS) setTabs([...tabs, { id: newId(), name: tabs.length === 0 ? 'Work' : tabs.length === 1 ? 'Free time' : '', groupIds: [] }]); };
+  const nextColor = () => TAB_COLORS.find((c) => !tabs.some((t) => t.color === c)) ?? TAB_COLORS[tabs.length % TAB_COLORS.length];
+  const add = () => { if (tabs.length < MAX_TABS) setTabs([...tabs, { id: newId(), name: tabs.length === 0 ? 'Work' : tabs.length === 1 ? 'Free time' : '', groupIds: [], color: nextColor() }]); };
+  /** Give every tab without a colour the next unused one from the palette. */
+  const colourAll = () => setTabs(tabs.reduce<Tab[]>((acc, t) => {
+    if (t.color) return [...acc, t];
+    const used = new Set(acc.concat(tabs).map((x) => x.color));
+    const c = TAB_COLORS.find((x) => !used.has(x)) ?? TAB_COLORS[acc.length % TAB_COLORS.length];
+    return [...acc, { ...t, color: c }];
+  }, []));
   const remove = (i: number) => setTabs(tabs.filter((_, j) => j !== i));
   const move = (i: number, d: -1 | 1) => { const j = i + d; if (j < 0 || j >= tabs.length) return; const n = [...tabs]; [n[i], n[j]] = [n[j], n[i]]; setTabs(n); };
   const rename = (i: number, name: string) => setTabs(tabs.map((t, j) => (j === i ? { ...t, name } : t)));
@@ -46,9 +54,16 @@ export function TabsDialog(props: { onClose(): void }) {
               <button type="button" className="btn btn--sm" aria-label={`Move ${tabName(i)} left`} disabled={i === 0} onClick={() => move(i, -1)}>←</button>
               <button type="button" className="btn btn--sm" aria-label={`Move ${tabName(i)} right`} disabled={i === tabs.length - 1} onClick={() => move(i, 1)}>→</button>
               <button type="button" className="btn btn--sm" aria-label={`Remove tab ${tabName(i)}`} onClick={() => remove(i)}>×</button>
+              <span className="tabs-swatches" role="group" aria-label={`Colour of tab ${tabName(i)}`}>
+                {TAB_COLORS.map((c) => (
+                  <button key={c} type="button" className={`swatch${t.color === c ? ' swatch--on' : ''}`} style={{ background: c }} aria-pressed={t.color === c}
+                    aria-label={`Colour ${c} for tab ${tabName(i)}`} onClick={() => setTabs(setTabColor(tabs, t.id, t.color === c ? null : c))} />
+                ))}
+              </span>
             </div>
           ))}
           <button type="button" className="btn btn--sm" onClick={add} disabled={tabs.length >= MAX_TABS}>+ Add tab{tabs.length >= MAX_TABS ? ` (max ${MAX_TABS})` : ''}</button>
+          {tabs.some((t) => !t.color) && <button type="button" className="btn btn--sm" onClick={colourAll}>Colour all tabs</button>}
         </div>
 
         {tabs.length > 0 && (

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { applyImport, folderList, fromBrowserTree, parseNetscapeHtml, pathKey, planImport, type FolderInfo, type ImportedBookmark } from '../../core/importing';
 import { buildExportFile, buildNetscapeHtml, exportToImported, parseExportFile, stateFromExport, type ExportFile } from '../../core/exporting';
 import { getBrowserBookmarkTree, requestBookmarksPermission, IS_WEB } from '../../browser/api';
+import { extractPhoneData } from '../../core/phone';
 import { newId } from '../../core/id';
 import { downloadText, readFileText, today } from '../files';
 import { exportAllImages, importImages } from '../images';
@@ -56,7 +57,8 @@ export function DataDialog(props: { onClose(): void }) {
   const fromFile = async (f: File) => {
     setBusy(true); setError('');
     try {
-      const text = await readFileText(f);
+      const raw = await readFileText(f);
+      const text = extractPhoneData(raw) ?? raw;
       if (text.trimStart().startsWith('{')) {
         const r = parseExportFile(text);
         if (!r.ok) throw new Error(r.error);
@@ -128,20 +130,31 @@ export function DataDialog(props: { onClose(): void }) {
                 <input ref={fileRef} type="file" accept=".html,.htm,.json,text/html,application/json" hidden aria-label="Choose a bookmarks file"
                   onChange={(e) => { const f = e.target.files?.[0]; if (f) void fromFile(f); e.target.value = ''; }} />
               </div>
-              <p className="hint">Browser bookmarks: you will be asked to allow reading them. Files: a bookmarks <code>.html</code> exported from Chrome, Firefox or Edge, or a Beeline <code>.json</code> backup. Bookmarks you already have are never duplicated.</p>
+              <p className="hint">{!IS_WEB && 'Browser bookmarks: you will be asked to allow reading them. '}Files: a bookmarks <code>.html</code> exported from Chrome, Firefox or Edge, or a Beeline <code>.json</code> backup (a Beeline phone page .html works too). Bookmarks you already have are never duplicated.</p>
             </section>
             <section className="data-section">
               <h3>Export</h3>
               <div className="data-actions">
                 <button className="btn" disabled={busy || count === 0} onClick={() => void exportJson()}>Download backup (.json)</button>
                 <button className="btn" disabled={count === 0} onClick={exportHtml}>Download bookmarks (.html)</button>
-                {!IS_WEB && <button className="btn" disabled={count === 0} onClick={() => setPhoneOpen(true)}>Phone page…</button>}
+                {!IS_WEB && <button className="btn" disabled={count === 0} onClick={() => setPhoneOpen(true)}>Phone page (choose groups)…</button>}
               </div>
-              <p className="hint">The backup holds everything: bookmarks, groups, tags, icons and settings. The .html file is the standard format that any browser can import. “Phone page” makes one file you can open on your phone.</p>
+              <p className="hint">The backup (.json) holds everything: bookmarks, groups, tags, icons and settings. Use it to save your data, or to move everything to another device running Beeline. The .html file is the standard format that any browser can import.{!IS_WEB && ' “Phone page” makes one file with only the groups you choose (hidden ones are left out). Open it in your phone’s browser, read-only, with no app needed, or import it into the Beeline phone app. To move everything to the Beeline phone app, use the .json backup instead.'}{IS_WEB && ' To move bookmarks from your computer to this phone, use the .json backup (everything), or “Phone page (choose groups)…” in Beeline on the computer (only the groups you pick), then import that file here.'}</p>
             </section>
+            {!IS_WEB && (
+              <section className="data-section">
+                <h3>Move your bookmarks to…</h3>
+                <ul className="hint">
+                  <li><strong>Another computer or browser with Beeline:</strong> download the backup (.json) and import it there.</li>
+                  <li><strong>Beeline for Android (the phone app):</strong> download the backup (.json), or make a phone page to send only some groups, then import that file in the app.</li>
+                  <li><strong>iPhone or iPad (Beeline web app):</strong> the same two files work.</li>
+                  <li><strong>A browser’s own bookmarks:</strong> download the bookmarks (.html).</li>
+                </ul>
+              </section>
+            )}
             <section className="data-section data-where">
               <h3>Where is my data?</h3>
-              <p>{IS_WEB ? 'Only on this phone, inside this app’s private storage.' : 'Only in this browser, inside this extension’s private storage on this computer.'} It is not synced, not uploaded and not shared. Removing the extension deletes it, so download a backup now and then.</p>
+              <p>{IS_WEB ? 'Only on this phone, inside this app’s private storage.' : 'Only in this browser, inside this extension’s private storage on this computer.'} It is not synced, not uploaded and not shared. {IS_WEB ? 'Removing the app deletes it' : 'Removing the extension deletes it'}, so download a backup now and then.</p>
             </section>
           </>
         )}

@@ -51,12 +51,16 @@ export function Sidebar(props: { bookmarkDragging: boolean; onStyleGroup(id: str
   const advanced = advancedMode && !readOnly;
   const tabScope = useTabScope();
   const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [groupsOpen, setGroupsOpen] = useState(true);
+  const [findGroup, setFindGroup] = useState('');
   const [menu, setMenu] = useState<{ x: number; y: number; groupId: string } | null>(null);
   const now = Date.now();
   const showHidden = settings.showHidden;
   const everyGroup = sortedGroups(data);
   const inTabCount = everyGroup.filter((g) => tabScope.includes(g.id)).length;
   const groups = everyGroup.filter((g) => (showHidden || !isHiddenFlag(g, now)) && tabScope.includes(g.id));
+  const needle = findGroup.trim().toLocaleLowerCase();
+  const shownGroups = needle ? groups.filter((g) => g.name.toLocaleLowerCase().includes(needle)) : groups;
   const countIn = (gid: string) => bookmarksIn(data, gid).filter((b) => showHidden || !isBookmarkHidden(data, b, now)).length;
   const total = Object.values(data.bookmarks).filter((b) => (showHidden || !isBookmarkHidden(data, b, now)) && tabScope.includes(b.groupId && data.groups[b.groupId] ? b.groupId : null)).length;
   const tabName = tabScope.current && tabScope.current.kind !== 'all' ? tabScope.current.name : null;
@@ -128,10 +132,15 @@ export function Sidebar(props: { bookmarkDragging: boolean; onStyleGroup(id: str
       <button className="side-item side-item--top" aria-current={view.kind === 'preferred' ? 'page' : undefined} onClick={() => setView({ kind: 'preferred' })}>
         <span><span className="launch-star" aria-hidden>★</span> Preferred</span><span className="count">{preferredCount}</span>
       </button>
-      <h2 className="side-heading">Groups <span className="side-total" title={`${everyGroup.length} group${everyGroup.length === 1 ? '' : 's'} in total${inTabCount !== everyGroup.length ? `, ${inTabCount} in this tab` : ''}`}>{inTabCount !== everyGroup.length ? `${inTabCount} of ${everyGroup.length}` : everyGroup.length}</span></h2>
-      <SortableContext items={groups.map((g) => GROUP_PREFIX + g.id)}
+      <div className="side-block side-block--groups">
+      <h2 className="side-heading side-heading--toggle"><button type="button" className="side-fold" aria-expanded={groupsOpen} onClick={() => setGroupsOpen(!groupsOpen)}><span aria-hidden>{groupsOpen ? '▾' : '▸'}</span> Groups</button> <span className="side-total" title={`${everyGroup.length} group${everyGroup.length === 1 ? '' : 's'} in total${inTabCount !== everyGroup.length ? `, ${inTabCount} in this tab` : ''}`}>{inTabCount !== everyGroup.length ? `${inTabCount} of ${everyGroup.length}` : everyGroup.length}</span></h2>
+      {groupsOpen && groups.length > 4 && (
+        <input type="search" className="side-find" placeholder="Find a group" aria-label="Find a group" value={findGroup} onChange={(e) => setFindGroup(e.target.value)} />
+      )}
+      {groupsOpen && needle && shownGroups.length === 0 && <p className="hint side-hint">No group matches.</p>}
+      <SortableContext items={shownGroups.map((g) => GROUP_PREFIX + g.id)}
         strategy={props.bookmarkDragging ? () => null : verticalListSortingStrategy}>
-        {groups.map((g) => (
+        {(groupsOpen ? shownGroups : []).map((g) => (
           <GroupRow key={g.id} id={g.id} onMouseDown={readOnly ? undefined : (e) => startRightDrag(e, g.id)}
             onContextMenu={readOnly ? undefined : (e) => { e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY, groupId: g.id }); }}>
             {({ handle }) => renamingId === g.id ? (
@@ -157,6 +166,7 @@ export function Sidebar(props: { bookmarkDragging: boolean; onStyleGroup(id: str
       )}
       {advanced && <button className="side-item side-add" onClick={() => tagGroups(null)}
         title="Give every bookmark the lowercase name of its group as a tag">🏷 Tag all groups</button>}
+      </div>
       {advanced && <TagList />}
 
       {ghost && <div className="group-overlay tab-ghost" style={{ left: ghost.x + 12, top: ghost.y + 12 }}>⠿ {ghost.name}</div>}

@@ -766,3 +766,69 @@ body.tab-dragging, body.tab-dragging * { cursor: grabbing !important; user-selec
   /* the undo bar sits above the + button */
   .toast { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 32px); }
 }
+
+/* ---- import folder list on phones: no nested scroll, bigger touch rows ---- */
+@media (max-width: 720px) {
+  .foldertree { max-height: none; overflow-y: visible; }
+  .dialog .foldertree label { min-height: 44px; padding: 8px 10px; }
+  .foldertree input[type=checkbox] { width: 24px; height: 24px; }
+}
+
+/* ---- Android app: no ⋯ buttons; press and hold a bookmark, then lift the finger, to open its actions ---- */
+.android-app .tile-menu-btn, .android-app .launch-menu-btn { display: none; }
+
+/* ---- 2.10 navigation: coloured tabs, tag chips, Preferred zoom ---- */
+.tab--coloured { --tc: var(--tab-color); }
+.tab--coloured.tab--on { border-bottom-color: var(--tab-color); background: color-mix(in srgb, var(--tab-color) 16%, transparent); }
+.tab-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--tab-color); }
+.main--tinted { background: color-mix(in srgb, var(--tab-color) 13%, var(--bg)); box-shadow: inset 0 3px 0 var(--tab-color); }
+.tabs-name { flex-wrap: wrap; }
+.tabs-swatches { display: flex; gap: 4px; flex-basis: 100%; padding: 2px 0 6px; }
+.swatch { width: 22px; height: 22px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 0; }
+.swatch--on { border-color: var(--text); box-shadow: 0 0 0 2px var(--bg); }
+.swatch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.tagbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: -6px 0 18px; }
+.tagbar-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 200px; min-height: 32px; padding: 4px 11px; border: 1px solid var(--border); border-radius: 999px;
+  background: var(--surface-2); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
+.tagbar-chip:hover { border-color: var(--accent); }
+.tagbar-chip--on { background: var(--accent-fill); color: var(--accent-text); border-color: transparent; }
+.tagbar-chip .count { font-size: 11px; opacity: .8; }
+.tagbar-more { min-height: 32px; padding: 4px 10px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; border-radius: 999px; }
+.tagbar-more:hover { background: var(--surface-2); color: var(--text); }
+.tagbar-chip:focus-visible, .tagbar-more:focus-visible, .side-fold:focus-visible, .zoom-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.side-fold { border: 0; background: none; padding: 0; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
+.side-find { width: calc(100% - 20px); margin: 0 10px 8px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); color: var(--text); font: inherit; font-size: 13px; }
+.side-find:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.launch-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 14px; }
+.launch-head .launch-title { margin: 0; }
+.launch-zoom { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
+.launch-lens { flex: none; margin-right: 2px; }
+.zoom-btn { width: 32px; height: 32px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; font-size: 18px; line-height: 1; cursor: pointer; }
+.zoom-btn:hover:not(:disabled) { border-color: var(--accent); }
+.zoom-btn:disabled { opacity: .4; cursor: default; }
+.zoom-val { min-width: 3.2em; text-align: center; font-size: 13px; color: var(--text); font-variant-numeric: tabular-nums; }
+@media (max-width: 720px) {
+  .zoom-btn { width: 44px; height: 44px; }
+  .tagbar-chip, .tagbar-more { min-height: 44px; flex: none; }
+  .tagbar:not(.tagbar--open) { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+}
+@media (forced-colors: active) { .main--tinted { background: Canvas; } .tab-dot, .swatch { forced-color-adjust: none; } .tagbar-chip--on { outline: 2px solid Highlight; } }
+
+/* ---- 2.11 follow-up: Groups and Tags as separate coloured blocks, bigger bolder tabs ---- */
+.side-block { --blk: #2563eb; margin: 14px 0 6px; padding: 6px; border-radius: 16px; background: color-mix(in srgb, var(--blk) 15%, transparent); border: 1px solid color-mix(in srgb, var(--blk) 40%, transparent); }
+.side-block--tags { --blk: #b45309; }
+.side-block .side-heading { margin: 0 0 6px; padding: 9px 12px; border-radius: 11px; background: var(--blk); color: #fff; font-size: 15px; font-weight: 800; letter-spacing: .02em; text-transform: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.side-block .side-heading .side-fold { font-weight: 800; }
+.side-block .side-heading .side-total { background: rgba(255,255,255,.24); color: #fff; }
+.side-block .side-hint { margin: 4px 10px 8px; }
+.tab { font-size: 16px; font-weight: 700; padding: 12px 20px 11px; }
+.tab .count { font-weight: 600; }
+.tab--coloured { background: color-mix(in srgb, var(--tab-color) 20%, transparent); border-bottom: 4px solid color-mix(in srgb, var(--tab-color) 55%, transparent); }
+.tab--coloured.tab--on { background: color-mix(in srgb, var(--tab-color) 42%, var(--bg)); border-bottom-color: var(--tab-color); }
+.tab--coloured:hover { background: color-mix(in srgb, var(--tab-color) 30%, transparent); }
+.tab-dot { width: 12px; height: 12px; }
+@media (forced-colors: active) { .side-block .side-heading { background: Canvas; color: CanvasText; border: 1px solid CanvasText; } }
+

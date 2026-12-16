@@ -108,3 +108,16 @@ export function tagGroupsByName(
   }
   return { state: tagged === 0 && state.tags === s.tags ? s : state, tagged, created: Object.keys(state.tags).length - before };
 }
+
+/**
+ * Tags for the chip row: the `limit` most used (ties by name) plus any selected tag, so a chosen filter can always be cleared.
+ * Unused tags and the remaining tags are in `rest`, by name.
+ */
+export function topTags(s: DataState, selected: string[], limit: number): { top: Tag[]; rest: Tag[] } {
+  const counts = tagCounts(s);
+  const byName = sortedTags(s);
+  const used = byName.filter((t) => counts[t.id] > 0).sort((a, b) => counts[b.id] - counts[a.id]);
+  const top = used.slice(0, limit);
+  for (const t of byName) if (selected.includes(t.id) && !top.includes(t)) top.push(t);
+  return { top, rest: byName.filter((t) => !top.includes(t)) };
+}

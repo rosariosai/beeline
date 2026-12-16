@@ -44,3 +44,14 @@ export function fillPhoneTemplate(template: string, file: ExportFile): string {
     .replace(/</g, '\\u003c').split(LS).join('\\u2028').split(PS).join('\\u2029');
   return template.replace(PHONE_DATA_MARKER, () => json);
 }
+
+/** If `html` is a Beeline phone page, return the export JSON embedded in it (as text), else null. */
+export function extractPhoneData(html: string): string | null {
+  const m = /<script>\s*window\.__BEELINE_DATA__\s*=\s*/.exec(html);
+  if (!m) return null;
+  const start = m.index + m[0].length;
+  if (html[start] !== '{') return null;
+  const end = html.indexOf(';</script>', start);
+  if (end < 0) return null;
+  return html.slice(start, end).trim();
+}

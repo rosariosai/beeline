@@ -1,3 +1,4 @@
+import { isAndroidApp } from '../android';
 import { useEffect, useRef, useState } from 'react';
 import type { IconSpec } from '../../core/types';
 import { GLYPHS, ICON_COLORS, ICON_COLOR_NAMES, IMAGE_BG_COLORS, IMAGE_BG_NAMES, LETTER_GLYPH } from '../../core/icons';
@@ -136,7 +137,7 @@ export function IconEditor(props: { url: string; title: string; value: IconDraft
           {value.pending && (
             <button type="button" className="btn btn--sm" onClick={() => onChange({ kind: 'image', imageId: value.imageId, sourceUrl: value.sourceUrl, bg: value.bg })}>Choose a different image</button>
           )}
-          {!value.pending && (
+          {!value.pending && !isAndroidApp() && (
             <div className="urlrow">
               <input value={urlText} onChange={(e) => setUrlText(e.target.value)} placeholder="…or paste an image address (https://…)" aria-label="Image address"
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); if (urlText.trim()) void fromUrl(); } }} />

@@ -73,6 +73,8 @@ export interface Tab {
   id: string;
   name: string;
   groupIds: string[];
+  /** Optional colour from GROUP_COLORS: shown on the tab and as a faint tint of the area under it. */
+  color?: string;
 }
 
 export interface Settings {

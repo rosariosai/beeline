@@ -162,6 +162,20 @@ Layout (Big tiles, Compact list, Icons only), size (Small, Medium, Large), group
 
 In Edit bookmark > Icon > **Image**, two optional tools appear once an image is chosen. **Background** is a row of colours (white, light grey, grey, dark, black, yellow, blue, red); it fills the transparent parts of the image, which is useful for logos with a see-through background. The crossed circle keeps it transparent (the default). **Auto-centre the visible part** finds the part of the image that is not transparent, centres it in the icon square and zooms so it fills most of it; you can still adjust it by hand afterwards. It also works on an image you saved earlier. If the image has no transparent margin, Beeline says so and changes nothing. The background is saved in backups and sync.
 
+## Beeline for Android (app) and moving bookmarks between versions
+
+Beeline comes in three forms: the **browser extension** (Chrome, Edge, Brave, Firefox on a computer), the **Android app** (Google Play, package `me.rosarios.beeline`), and the **web app** (installable page; mainly for iPhone and iPad, and for browsers without the extension). Each keeps its own data on its own device; nothing is synced between them.
+
+| Move to | Make this on the computer | On the phone |
+|---|---|---|
+| Android app, everything | Import / Export > **Download backup (.json)** | App > Import / Export > **Import from a file…** |
+| Android app or iPhone web app, only some groups | **Phone page (choose groups)…** (a `.html` that contains the data) | Import that `.html` in the app, or just open it in the phone browser (read-only, no app needed) |
+| Another browser's own bookmarks | **Download bookmarks (.html)** | not for the Beeline app (loses tags, icons and settings) |
+
+From the phone back to a computer: **Download backup (.json)** in the app (Android shows "Save as"), then import it in the extension.
+
+Android app tips: **press and hold** a bookmark and lift your finger to open its actions (Edit, Duplicate, Move, Hide, Delete); hold and move to drag it. Use Android's Share button in any app and choose Beeline to add a link. The app asks for no permissions and never uses the network. v1 is English only. Build and signing: `android/README.md`.
+
 ## Beeline on your phone (2.8.0)
 
 Open **Import / Export > Phone page…**, tick the groups you want on the phone (or press a tab's name to pick all its groups), and press **Download phone page**. You get one file, `beeline-phone-<date>.html`. Send it to yourself (WhatsApp, email, a shared folder, a messaging app "saved messages") and open it on the phone: you see your tabs, groups, tags and search, and one tap launches a site. Hidden groups and hidden bookmarks are left out. The page is a **copy**: it is read-only, stores nothing, and sends nothing anywhere; when you change something on the computer, make a new phone page and replace the old one. The file contains your web addresses, so share it only with yourself. Tested on an Android phone (2026-12-07): a file opened straight from WhatsApp works (tabs, groups, search, launch), but its address is a temporary WhatsApp one (`content://com.whatsapp.provider.media/...`), so a home-screen shortcut or bookmark to it cannot be relied on. For a permanent launcher, first save the file to the phone (Downloads) and open it from the Files app, or ask for the hosted version planned with the full phone app.

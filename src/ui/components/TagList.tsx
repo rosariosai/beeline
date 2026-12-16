@@ -16,22 +16,29 @@ function RenameTag(props: { initial: string; onDone(v: string | null): void }) {
 export function TagList() {
   const { data, tagFilter, toggleTag, commit } = useStore();
   const [renaming, setRenaming] = useState<string | null>(null);
+  const [open, setOpen] = useState(true);
+  const [find, setFind] = useState('');
   const [menu, setMenu] = useState<{ x: number; y: number; id: string } | null>(null);
-  const tags = sortedTags(data);
+  const allTags = sortedTags(data);
+  const needle = find.trim().toLocaleLowerCase();
+  const tags = needle ? allTags.filter((t) => t.name.toLocaleLowerCase().includes(needle)) : allTags;
   const counts = tagCounts(data);
-  if (tags.length === 0) {
+  if (allTags.length === 0) {
     return (
-      <>
+      <div className="side-block side-block--tags">
         <h2 className="side-heading">Tags</h2>
         <p className="hint side-hint">No tags yet. Add tags when you edit a bookmark.</p>
-      </>
+      </div>
     );
   }
 
   return (
-    <>
-      <h2 className="side-heading">Tags</h2>
-      {tags.map((t) => (
+    <div className="side-block side-block--tags">
+      <h2 className="side-heading side-heading--toggle"><button type="button" className="side-fold" aria-expanded={open} onClick={() => setOpen(!open)}><span aria-hidden>{open ? '▾' : '▸'}</span> Tags</button> <span className="side-total">{allTags.length}</span></h2>
+      {open && allTags.length > 10 && (
+        <input type="search" className="side-find" placeholder="Find a tag" aria-label="Find a tag" value={find} onChange={(e) => setFind(e.target.value)} />
+      )}
+      {(open ? tags : []).map((t) => (
         <div key={t.id} className="side-row" onContextMenu={(e) => { e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY, id: t.id }); }}>
           {renaming === t.id ? (
             <RenameTag initial={t.name} onDone={(v) => { setRenaming(null); if (v !== null) commit((s) => renameTag(s, t.id, v)); }} />
@@ -54,6 +61,6 @@ export function TagList() {
             onSelect: () => commit((s) => deleteTag(s, menu.id), `Tag “${data.tags[menu.id]?.name}” deleted. It was removed from its bookmarks.`) },
         ]} />
       )}
-    </>
+    </div>
   );
 }

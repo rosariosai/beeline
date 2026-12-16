@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS, emptyState } from '../src/core/types';
 import { addBookmark, addGroup } from '../src/core/ops';
 import { buildExportFile, parseExportFile } from '../src/core/exporting';
-import { PHONE_DATA_MARKER, UNGROUPED, buildPhoneSubset, fillPhoneTemplate } from '../src/core/phone';
+import { PHONE_DATA_MARKER, UNGROUPED, buildPhoneSubset, extractPhoneData, fillPhoneTemplate } from '../src/core/phone';
 
 const NOW = new Date('2026-12-07T10:00:00Z');
 const T = NOW.getTime();
@@ -76,5 +76,22 @@ describe('fillPhoneTemplate', () => {
     const f = withTitle('x');
     expect(() => fillPhoneTemplate('<p></p>', f)).toThrow();
     expect(() => fillPhoneTemplate(tpl + tpl, f)).toThrow();
+  });
+});
+
+describe('extractPhoneData', () => {
+  const tpl = `<html><script>window.__BEELINE_DATA__ = ${PHONE_DATA_MARKER};</script><script>var x=1;</script></html>`;
+  it('gets back the export from a filled phone page', () => {
+    const f = buildPhoneSubset(full(), { groupIds: ['g1'] }, NOW);
+    f.bookmarks[0] = { ...f.bookmarks[0], title: '</script><b>x</b>' };
+    const text = extractPhoneData(fillPhoneTemplate(tpl, f));
+    expect(text).not.toBeNull();
+    const r = parseExportFile(text!);
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.file.bookmarks[0].title).toBe('</script><b>x</b>');
+  });
+  it('returns null for other html and for an unfilled template', () => {
+    expect(extractPhoneData('<!DOCTYPE NETSCAPE-Bookmark-file-1><DL></DL>')).toBeNull();
+    expect(extractPhoneData(tpl)).toBeNull();
   });
 });

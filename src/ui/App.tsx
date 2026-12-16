@@ -30,13 +30,15 @@ import { SearchBox } from './components/SearchBox';
 import { DataDialog } from './components/DataDialog';
 import { SettingsDialog } from './components/SettingsDialog';
 import { TabBar } from './components/TabBar';
+import { TagBar } from './components/TagBar';
 import { TabsDialog } from './components/TabsDialog';
 import { useTabScope } from './useTabScope';
 import { tabMenuItems } from './tabMenu';
 import { moveGroupToTab } from '../core/tabs';
 import { SearchResults, resultId } from './components/SearchResults';
+import { isAndroidApp, setAndroidBackHandler, syncAndroidBars, takeSharedBookmark } from './android';
 
-type Dialog = { editing: Bookmark | null } | null;
+type Dialog = { editing: Bookmark | null; prefill?: { url: string; title: string } } | null;
 
 export function App() {
   const { data, settings, view, tagFilter, toggleTag, clearTags, query, setQuery, toast, commit, dismissToast, updateSettings, notify, trackOpen, browser, advanced: advancedMode, readOnly } = useStore();
@@ -51,6 +53,7 @@ export function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [tabsOpen, setTabsOpen] = useState(false);
   const tabScope = useTabScope();
+  const activeTabColor = tabScope.current?.kind === 'tab' ? settings.tabs.find((t) => t.id === tabScope.current?.id)?.color : undefined;
   const settingsBtn = useRef<HTMLButtonElement>(null);
   const newTab = settings.openIn === 'new';
   const [dragging, setDragging] = useState<{ type: 'bookmark' | 'group' | 'launch'; id: string } | null>(null);
@@ -107,6 +110,13 @@ export function App() {
     setDragging({ type: e.active.data.current?.type === 'group' ? 'group' : e.active.data.current?.type === 'launch' ? 'launch' : 'bookmark', id: String(e.active.id) });
   const onDragEnd = (e: DragEndEvent) => {
     setDragging(null);
+    // Android app: press and hold, then lift the finger without moving = open the bookmark's actions (Edit, Move, Delete…).
+    if (isAndroidApp() && e.activatorEvent?.type === 'touchstart' && Math.abs(e.delta.x) < 10 && Math.abs(e.delta.y) < 10) {
+      const t = e.active.data.current?.type;
+      const id = String(e.active.id).replace(/^launch:/, '');
+      const bm = (t === 'bookmark' || t === 'launch') ? data.bookmarks[id] : undefined;
+      if (bm) { const r = e.active.rect.current.initial; openMenu(bm, { x: r?.left ?? 0, y: (r?.bottom ?? 0) + 4 }); return; }
+    }
     // Left-button drop of a group on a tab: copy it into that tab (it stays in the tab it is in).
     const ov = e.over?.data.current as { type?: string; tabId?: string } | undefined;
     if (ov?.type === 'tab' && ov.tabId && e.active.data.current?.type === 'group') {
@@ -174,6 +184,40 @@ export function App() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+
+  // Android app: a link shared from another app opens the Add dialog with the address and title filled in.
+  useEffect(() => {
+    if (readOnly) return undefined;
+    const take = () => { const s = takeSharedBookmark(); if (s) { setMenu(null); setGroupMenu(null); document.querySelectorAll('dialog[open]').forEach((d) => (d as HTMLDialogElement).close()); setDialog({ editing: null, prefill: s }); } };
+    take();
+    window.addEventListener('beeline-share', take);
+    return () => window.removeEventListener('beeline-share', take);
+  }, [readOnly]);
+
+  // Android app: the Back button closes the top-most dialog, menu, side panel or search first; the app only exits when none is open.
+  const backState = useRef({ menu: false, groupMenu: false, drawerOpen: false, query: '' });
+  backState.current = { menu: !!menu, groupMenu: !!groupMenu, drawerOpen, query };
+  useEffect(() => {
+    setAndroidBackHandler(() => {
+      const open = document.querySelector('dialog[open]') as HTMLDialogElement | null;
+      if (open) { open.close(); return true; }
+      const b = backState.current;
+      if (b.menu || b.groupMenu) { setMenu(null); setGroupMenu(null); return true; }
+      if (b.drawerOpen) { setDrawerOpen(false); return true; }
+      if (b.query) { setQuery(''); return true; }
+      return false;
+    });
+    return () => setAndroidBackHandler(null);
+  }, [setQuery]);
+
+  // Android app: status and navigation bars follow the page colours (and the theme chosen in Settings).
+  useEffect(() => {
+    const t = window.setTimeout(syncAndroidBars, 60); // the theme attribute is applied by the store just after this runs
+    const t2 = window.setTimeout(syncAndroidBars, 600); // and once more when everything has settled
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    mq.addEventListener('change', syncAndroidBars);
+    return () => { window.clearTimeout(t); window.clearTimeout(t2); mq.removeEventListener('change', syncAndroidBars); };
+  }, [settings.theme]);
 
   // Phone app: tell the person when a new version has been downloaded.
   useEffect(() => {
@@ -303,7 +347,8 @@ export function App() {
         onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDragging(null)}>
       <Sidebar bookmarkDragging={dragging?.type === 'bookmark'} onStyleGroup={setStyleGroupId} />
 
-      <main className="main" id="main" tabIndex={-1} aria-label="Bookmarks">
+      <main className={`main${tabScope.current?.kind === 'tab' && activeTabColor ? ' main--tinted' : ''}`} id="main" tabIndex={-1} aria-label="Bookmarks"
+        style={tabScope.current?.kind === 'tab' && activeTabColor ? ({ '--tab-color': activeTabColor } as React.CSSProperties) : undefined}>
         {total === 0 && view.kind === 'all' && readOnly ? (
           <div className="empty"><h2>Nothing here</h2><p>This page has no bookmarks. Make a new one from Beeline on your computer.</p></div>
         ) : total === 0 && view.kind === 'all' ? (
@@ -335,9 +380,11 @@ export function App() {
               <>
             {showLaunchpad && (
               <Launchpad numbers={settings.showNumbers ? numbering : undefined} preferred={preferredList} often={oftenList} newTab={newTab} isHidden={(b) => isBookmarkHidden(data, b, now, true)}
+                zoom={advanced && !readOnly ? { value: settings.preferredScale, onChange: (v) => updateSettings({ preferredScale: v }) } : undefined}
                 onOpen={trackOpen} onMenu={openMenu} />
             )}
             {tabScope.views.length > 0 && view.kind !== 'preferred' && total > 0 && <TabBar onEdit={readOnly ? undefined : () => setTabsOpen(true)} />}
+            {advanced && !readOnly && view.kind !== 'preferred' && total > 0 && <TagBar />}
             {view.kind === 'preferred' && (
               <section className="section section--preferred" aria-label="Preferred">
                 <h2 className="section-title"><span className="launch-star" aria-hidden>★</span> Preferred <span className="count">{preferredList.length}</span></h2>
@@ -451,7 +498,7 @@ export function App() {
       </DndContext>
 
       {dialog && (
-        <BookmarkDialog data={data} editing={dialog.editing} defaultGroupId={activeGroupId}
+        <BookmarkDialog data={data} editing={dialog.editing} prefill={dialog.prefill} defaultGroupId={activeGroupId}
           onSave={save} onClose={() => setDialog(null)} />
       )}
 

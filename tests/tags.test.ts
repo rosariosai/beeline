@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { emptyState } from '../src/core/types';
 import { addBookmark, deleteBookmark, diffState, revertChange, updateBookmark } from '../src/core/ops';
 import {
-  deleteTag, ensureTags, findTagByName, matchesTags, normalizeTagName, renameTag, sortedTags, tagCounts,
+  deleteTag, ensureTags, findTagByName, matchesTags, normalizeTagName, renameTag, sortedTags, tagCounts, topTags,
 } from '../src/core/tags';
 
 let n = 0;
@@ -132,4 +132,31 @@ describe('tagGroupsByName', () => {
     // undo restores
     expect(revertChange(all.state, one.state, all.state).bookmarks.c.tagIds).toEqual([]);
   });
+});
+
+describe('topTags', () => {
+  const many = () => {
+    let s = emptyState();
+    const ids: string[] = [];
+    for (let i = 0; i < 12; i++) {
+      const r = ensureTags(s, ['tag' + String(i).padStart(2, '0')], 1, () => 'x' + i); s = r.state; ids.push(r.ids[0]);
+    }
+    // tag i is used by (12 - i) bookmarks, so tag00 is the most used and tag11 the least
+    for (let i = 0; i < 12; i++) for (let k = 0; k < 12 - i; k++) s = addBookmark(s, { url: `https://e${i}-${k}.com`, title: 't', groupId: null, tagIds: [ids[i]] }, `b${i}-${k}`, 1);
+    return { s, ids };
+  };
+  it('puts the most used first and the rest after', () => {
+    const { s, ids } = many();
+    const r = topTags(s, [], 8);
+    expect(r.top.map((t) => t.id)).toEqual(ids.slice(0, 8));
+    expect(r.rest).toHaveLength(4);
+  });
+  it('keeps a selected tag visible even when it is rarely used', () => {
+    const { s, ids } = many();
+    const r = topTags(s, [ids[11]], 8);
+    expect(r.top).toHaveLength(9);
+    expect(r.top.some((t) => t.id === ids[11])).toBe(true);
+    expect(r.rest).toHaveLength(3);
+  });
+  it('is empty without tags', () => expect(topTags(emptyState(), [], 8)).toEqual({ top: [], rest: [] }));
 });

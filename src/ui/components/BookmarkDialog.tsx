@@ -17,14 +17,16 @@ export function BookmarkDialog(props: {
   data: DataState;
   editing: Bookmark | null;
   defaultGroupId: string | null;
+  /** New bookmark started from the Android share sheet: address and title are filled in. */
+  prefill?: { url: string; title: string };
   onSave(v: BookmarkFormValue): void;
   onClose(): void;
 }) {
   const { editing } = props;
   const { settings, advanced } = useStore();
   const ref = useRef<HTMLDialogElement>(null);
-  const [url, setUrl] = useState(editing?.url ?? '');
-  const [title, setTitle] = useState(editing?.title ?? '');
+  const [url, setUrl] = useState(editing?.url ?? props.prefill?.url ?? '');
+  const [title, setTitle] = useState(editing?.title ?? props.prefill?.title ?? '');
   const [description, setDescription] = useState(editing?.description ?? '');
   const [groupId, setGroupId] = useState<string | null>(editing ? editing.groupId : props.defaultGroupId);
   const [tagNames, setTagNames] = useState<string[]>(() => (editing?.tagIds ?? []).map((id) => props.data.tags[id]?.name).filter(Boolean) as string[]);
